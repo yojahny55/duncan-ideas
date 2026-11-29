@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RateCard — The 3PL Invoice Auditor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">▤</span>
+    <div>
+      <div class="brand-name">RATE CARD</div>
+      <div class="brand-sub">the 3pl invoice auditor</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="pill">NO CREDENTIALS. NO PORTAL LOGINS.</span>
+    <span class="pill pill-live" id="clock">--:--:--</span>
+  </div>
+</header>
+
+<main class="shell">
+
+  <!-- ============ 01 THE AUDIT ============ -->
+  <section class="panel" id="audit">
+    <div class="panel-head">
+      <div class="panel-kicker">01 · THE AUDIT</div>
+      <h1>Your 3PL's rate card is 8 pages. <em>Its invoice is 4. We read both.</em></h1>
+      <p class="lede">Forward the monthly invoice. RateCard stamps every line against your contracted card and market benchmarks — and starts the 30-day dispute clock. The invoice you already have is the entire input.</p>
+    </div>
+
+    <div class="dropzone" id="dropzone">
+      <div class="dz-file">
+        <span class="dz-icon">📄</span>
+        <div class="dz-meta">
+          <div class="dz-name">shipbob_invoice_NOV-2026.pdf <span class="mono">· 8 pages · 412 KB</span></div>
+          <div class="dz-sub">3PL: <b>SHIPBOB</b> · card on file: <b class="mono">REV 2026-06-23</b> · window: <b class="mono" id="windowDays">30 DAYS</b></div>
+        </div>
+        <button class="btn" id="auditBtn">AUDIT INVOICE</button>
+      </div>
+      <div class="dz-hint">drop a PDF · forward to <span class="mono">cards@ratecard.app</span> · or upload your rate card page</div>
+    </div>
+
+    <div class="scan-wrap hidden" id="scanwrap">
+      <div class="scan-label mono" id="scanlabel">SCANNING LINE 01 / 09…</div>
+      <div class="scan-bar"><div class="scan-fill" id="scanfill"></div></div>
+    </div>
+  </section>
+
+  <!-- ============ 02 THE LEDGER ============ -->
+  <section class="panel" id="ledger">
+    <div class="panel-head">
+      <div class="panel-kicker">02 · THE LEDGER</div>
+      <h1>November, line by line. <em>Seven of them broke the card.</em></h1>
+    </div>
+
+    <div class="verdict-row">
+      <div class="verdict-num">
+        <div class="verdict-k">OVERCHARGED THIS MONTH</div>
+        <div class="verdict-v mono" id="overNum">$0.00</div>
+        <div class="verdict-s mono">7 FLAGGED LINES · 12,418 UNITS · INVOICE NO. SB-2026-11042</div>
+      </div>
+      <div class="verdict-chips">
+        <span class="chip c-red mono">3 × NOT-ON-CARD</span>
+        <span class="chip c-red mono">1 × ABOVE-CARD</span>
+        <span class="chip c-amber mono">2 × AGED-STOCK</span>
+        <span class="chip c-dim mono">1 × DUP</span>
+      </div>
+    </div>
+
+    <table class="ledger-table">
+      <thead>
+        <tr><th class="mono">LINE</th><th>DESCRIPTION</th><th class="mono">RATE</th><th class="mono">QTY</th><th class="mono">TOTAL</th><th>VERDICT</th></tr>
+      </thead>
+      <tbody id="ledgerBody"><!-- rows injected --></tbody>
+    </table>
+
+    <div class="cat-bars">
+      <div class="cat-bar-row"><span class="cat-k">STORAGE</span><div class="cat-track"><div class="cat-fill c-blue" style="width:62%"></div></div><span class="cat-v mono">$1,184.00 · +22% vs card</span></div>
+      <div class="cat-bar-row"><span class="cat-k">PICK &amp; PACK</span><div class="cat-track"><div class="cat-fill c-green" style="width:48%"></div></div><span class="cat-v mono">$3,910.40 · on card</span></div>
+      <div class="cat-bar-row"><span class="cat-k">ACCESSORIALS</span><div class="cat-track"><div class="cat-fill c-amber" style="width:81%"></div></div><span class="cat-v mono">$742.60 · 3 lines flagged</span></div>
+      <div class="cat-bar-row"><span class="cat-k">RETURNS</span><div class="cat-track"><div class="cat-fill c-green" style="width:34%"></div></div><span class="cat-v mono">$406.00 · on card</span></div>
+    </div>
+  </section>
+
+  <!-- ============ 03 THE CARD MATCH ============ -->
+  <section class="panel" id="match">
+    <div class="panel-head">
+      <div class="panel-kicker">03 · THE CARD MATCH</div>
+      <h1>Tap any flagged line. <em>Here's the two documents, side by side.</em></h1>
+    </div>
+
+    <div class="claim-grid">
+      <div class="claim-box">
+        <div class="claim-side charged">
+          <div class="claim-k">THE INVOICE SAYS</div>
+          <div class="claim-v mono">FRAGILE SURCHARGE $0.60 × 136</div>
+          <div class="claim-src">line 43 · $81.60</div>
+        </div>
+        <div class="claim-vs">VS</div>
+        <div class="claim-side card">
+          <div class="claim-k">YOUR CARD SAYS</div>
+          <div class="claim-v mono">FRAGILE $0.45 / UNIT</div>
+          <div class="claim-src">rev 2026-06-23 · p.4 · $61.20</div>
+        </div>
+      </div>
+
+      <div class="delta-strip mono">CHARGED $81.60 — CARD $61.20 → <b>+$20.40 OVER</b> · SAME CODE, SAME UNIT, DIFFERENT MATH</div>
+
+      <div class="match-actions">
+        <button class="btn" id="disputeBtn">BUILD DISPUTE PACK</button>
+        <span class="match-note">file by <b class="mono">DEC 14</b> — 30-day window, red at D-7</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 04 THE CREEP METER ============ -->
+  <section class="panel" id="creep">
+    <div class="panel-head">
+      <div class="panel-kicker">04 · THE CREEP METER</div>
+      <h1>Storage ran +22% in four months. <em>Your card allows $0.045/ub. You're at $0.055.</em></h1>
+    </div>
+
+    <div class="creep-grid">
+      <div class="creep-chart">
+        <svg viewBox="0 0 560 200" id="creepSvg">
+          <g class="creep-gridlines">
+            <line x1="40" y1="30" x2="540" y2="30"></line>
+            <line x1="40" y1="80" x2="540" y2="80"></line>
+            <line x1="40" y1="130" x2="540" y2="130"></line>
+            <line x1="40" y1="180" x2="540" y2="180"></line>
+          </g>
+          <path class="creep-median" id="creepMedian" d=""></path>
+          <path class="creep-you" id="creepYou" d=""></path>
+          <g class="creep-labels mono" id="creepLabels"></g>
+        </svg>
+        <div class="creep-legend">
+          <span><i class="lg lg-blue"></i> YOUR STORAGE/UB</span>
+          <span><i class="lg lg-dashed"></i> REGISTRY MEDIAN (n=214)</span>
+        </div>
+      </div>
+      <div class="side-cards">
+        <div class="scard">
+          <div class="scard-k">DRIFT VERDICT</div>
+          <div class="scard-v">4-month drift <b class="mono amber">+22%</b> vs your card ceiling. Registry median for ShipBob-class storage: <b class="mono">$0.047/ub</b>. You're above both.</div>
+        </div>
+        <div class="scard">
+          <div class="scard-k">WHY IT HAPPENS</div>
+          <div class="scard-v">Ub-based storage re-prices silently after rate-card revisions — the line still says "storage." The meter catches it in the month it starts, not at renewal.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 05 AGED-STOCK RADAR ============ -->
+  <section class="panel" id="aged">
+    <div class="panel-head">
+      <div class="panel-kicker">05 · THE AGED-STOCK RADAR</div>
+      <h1>Slow stock re-prices at 90 days. <em>The invoice won't warn you.</em></h1>
+    </div>
+    <div class="aged-table">
+      <div class="aged-row">
+        <div class="aged-sku mono">SKU-2231 · WINTER BEANIE (NAVY)</div>
+        <div class="aged-age mono">96 DAYS</div>
+        <div class="aged-bar"><div class="aged-fill f-red" style="width:100%"></div></div>
+        <div class="aged-due mono">REPRICED</div>
+        <div class="aged-cost mono red">+$1.80/MO</div>
+      </div>
+      <div class="aged-row">
+        <div class="aged-sku mono">SKU-1877 · SOFT TOTE (OAT)</div>
+        <div class="aged-age mono">78 DAYS</div>
+        <div class="aged-bar"><div class="aged-fill f-amber" id="bar78" style="width:86%"></div></div>
+        <div class="aged-due mono amber">D-12</div>
+        <div class="aged-cost mono amber">+$0.95/MO</div>
+      </div>
+      <div class="aged-row">
+        <div class="aged-sku mono">SKU-3310 · LANYARD (BLACK)</div>
+        <div class="aged-age mono">54 DAYS</div>
+        <div class="aged-bar"><div class="aged-fill f-amber" style="width:60%"></div></div>
+        <div class="aged-due mono amber">D-36</div>
+        <div class="aged-cost mono">+$0.40/MO</div>
+      </div>
+      <div class="aged-row">
+        <div class="aged-sku mono">SKU-0090 · CORE CANDLE 3×3</div>
+        <div class="aged-age mono">22 DAYS</div>
+        <div class="aged-bar"><div class="aged-fill f-green" style="width:24%"></div></div>
+        <div class="aged-due mono green">D-68</div>
+        <div class="aged-cost mono">SAFE</div>
+      </div>
+    </div>
+    <div class="aged-foot">
+      <span>liquidate or move before the tick-bar runs out — est. totals use your card's aged rates (90d: ×2.4 · 180d: ×5.1)</span>
+      <button class="btn btn-ghost" id="radarBtn">WATCH ALL SKUs</button>
+    </div>
+  </section>
+
+  <!-- ============ 06 THE RATE TRUTH REGISTRY ============ -->
+  <section class="panel" id="registry">
+    <div class="panel-head">
+      <div class="panel-kicker">06 · THE RATE TRUTH REGISTRY</div>
+      <h1>ShipBob's fragile surcharge is <em>$0.45 on your card. The market runs $0.38.</em></h1>
+      <p class="lede">Public, dated, crowd-verified benchmarks for every fee category — seeded from published 2026 teardowns, compounded by every free audit. This is the shelf the quote-gated rate cards never publish.</p>
+    </div>
+    <div class="reg-chart">
+      <div class="reg-row"><span class="reg-k">FULFILLRITE</span><div class="reg-track"><div class="reg-fill" style="width:55%"></div></div><span class="reg-v mono">$0.25 · n=88</span></div>
+      <div class="reg-row"><span class="reg-k">STAG</span><div class="reg-track"><div class="reg-fill" style="width:67%"></div></div><span class="reg-v mono">$0.30 · n=141</span></div>
+      <div class="reg-row"><span class="reg-k">SHIPHAWK</span><div class="reg-track"><div class="reg-fill" style="width:73%"></div></div><span class="reg-v mono">$0.33 · n=197</span></div>
+      <div class="reg-row reg-median"><span class="reg-k">MARKET MEDIAN</span><div class="reg-track"><div class="reg-fill m" style="width:79%"></div></div><span class="reg-v mono">$0.38 · n=1,012</span></div>
+      <div class="reg-row"><span class="reg-k">SHIPMONK</span><div class="reg-track"><div class="reg-fill" style="width:85%"></div></div><span class="reg-v mono">$0.40 · n=203</span></div>
+      <div class="reg-row you"><span class="reg-k">YOU (SHIPBOB)</span><div class="reg-track"><div class="reg-fill y" style="width:90%"></div></div><span class="reg-v mono">$0.45 · card 2026-06-23</span></div>
+    </div>
+  </section>
+
+  <!-- ============ 07 THE DISPUTE PACK ============ -->
+  <section class="panel" id="dispute">
+    <div class="panel-head">
+      <div class="panel-kicker">07 · THE DISPUTE PACK</div>
+      <h1>One letter, seven line numbers, one deadline. <em>You send it. It lands the credit.</em></h1>
+    </div>
+
+    <div class="dispute-grid">
+      <div class="letter manila">
+        <div class="letter-head mono">DISPUTE LETTER · SB-2026-11042</div>
+        <p class="letter-body">Re: Invoice SB-2026-11042 — disputed charges totaling $412.37<br><br>
+        Per our rate card (rev. 2026-06-23): line 43 fragile surcharge billed at $0.60/unit vs contracted $0.45; lines 51, 77, 88 (hazmat processing, dimensional surcharge, card fee on invoice) not present in the card; storage line 12 re-priced to $0.055/ub vs $0.045; lines 63 and 90 duplicate October invoice SB-2026-10388.<br><br>
+        Requesting credit of $412.37 within the contractual 30-day window. Itemized schedule attached.</p>
+        <div class="letter-foot mono">GENERATED BY RATE CARD · REVIEWED BY YOU · SENT FROM YOUR MAILBOX</div>
+      </div>
+
+      <div class="receipt" id="receipt">
+        <div class="receipt-stamp" id="stamp">PENDING</div>
+        <div class="receipt-head mono">RATE CARD · DISPUTE RECEIPT</div>
+        <div class="receipt-line mono">FILED ............ DEC 03 · 09:14</div>
+        <div class="receipt-line mono">LINES DISPUTED ... 7 / 7</div>
+        <div class="receipt-line mono">AMOUNT ........... $412.37</div>
+        <div class="receipt-line mono" id="recResult">STATUS ............. AWAITING 3PL</div>
+        <div class="receipt-line mono">FILE-BY WINDOW .... DEC 14</div>
+        <div class="receipt-tear"></div>
+        <div class="receipt-keep mono">KEEP THIS · IT'S THE RECEIPT</div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot mono">
+    RATE CARD — DUNCAN IDEAS · 2026-11-29 · PROTOTYPE ONLY · SEED DATA FROM PUBLIC 2026 TEARDOWNS (LABELED)
+  </footer>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
