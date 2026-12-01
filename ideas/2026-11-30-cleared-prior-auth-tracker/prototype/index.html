@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cleared — The Prior Auth Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F7F5F0; --ink:#1B2733; --ink-soft:#54646F;
+  --teal:#0E5F5B; --teal-soft:#E3EEEC; --line:#DCD6C9;
+  --cleared:#2E9E5B; --cleared-soft:#E2F2E8;
+  --pending:#C77800; --pending-soft:#F8EDD8;
+  --denied:#C03A2B; --denied-soft:#F6E3E0;
+  --expired:#7B2D8E; --expired-soft:#EEE2F3;
+  --card:#FFFFFF;
+  --mono:'JetBrains Mono',monospace; --disp:'Fraunces',serif; --body:'Inter',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55}
+.mono{font-family:var(--mono)}
+em{font-style:normal;color:var(--teal)}
+/* ---------- topbar ---------- */
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 34px;background:var(--ink);color:var(--paper)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{width:38px;height:38px;border-radius:10px;background:var(--teal);display:grid;place-items:center;font-size:20px}
+.brand-name{font-family:var(--disp);font-weight:900;letter-spacing:.14em;font-size:17px}
+.brand-sub{font-size:11px;letter-spacing:.18em;text-transform:uppercase;opacity:.65}
+.topbar-right{display:flex;gap:10px;align-items:center}
+.pill{font-family:var(--mono);font-size:11px;letter-spacing:.08em;padding:7px 12px;border:1px solid rgba(247,245,240,.3);border-radius:999px;white-space:nowrap}
+.pill-live{color:#8FE3B0;border-color:rgba(143,227,176,.4)}
+/* ---------- shell ---------- */
+.shell{max-width:1080px;margin:0 auto;padding:36px 24px 90px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:34px 36px;margin-bottom:26px;box-shadow:0 1px 0 rgba(27,39,51,.04)}
+.panel-kicker{font-family:var(--mono);font-size:11px;letter-spacing:.22em;color:var(--teal);margin-bottom:10px}
+.panel h1{font-family:var(--disp);font-weight:900;font-size:clamp(24px,3.4vw,34px);line-height:1.15;margin-bottom:12px}
+.lede{color:var(--ink-soft);max-width:720px;margin-bottom:24px}
+.hidden{display:none!important}
+.btn{font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.08em;background:var(--teal);color:#fff;border:none;border-radius:10px;padding:13px 22px;cursor:pointer;transition:transform .08s ease,box-shadow .08s ease}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(14,95,91,.25)}
+.btn.ghost{background:transparent;color:var(--teal);border:1.5px solid var(--teal)}
+.btn.small{padding:9px 14px;font-size:11px}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+/* ---------- 01 decode ---------- */
+.dropzone{border:2px dashed var(--line);border-radius:14px;padding:26px;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between;background:#FBFAF7}
+.dz-file{display:flex;gap:14px;align-items:center}
+.dz-icon{font-size:30px}
+.dz-name{font-weight:600}
+.dz-sub{font-size:12.5px;color:var(--ink-soft)}
+.dz-sub b{color:var(--ink)}
+.scan-wrap{margin-top:18px}
+.scan-label{font-size:12px;letter-spacing:.14em;color:var(--teal);margin-bottom:8px}
+.scan-bar{height:8px;background:var(--teal-soft);border-radius:99px;overflow:hidden}
+.scan-fill{height:100%;width:0%;background:var(--teal);border-radius:99px;transition:width .25s ease}
+/* wristband status card */
+.wristband{margin-top:24px;display:flex;gap:0;border-radius:14px;overflow:hidden;border:1px solid var(--line);max-width:760px;box-shadow:0 10px 30px rgba(27,39,51,.08)}
+.wb-side{background:var(--ink);color:var(--paper);padding:20px 18px;display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:150px}
+.wb-side .wb-k{font-family:var(--mono);font-size:10px;letter-spacing:.2em;opacity:.6}
+.wb-side .wb-v{font-family:var(--mono);font-size:14px;font-weight:800}
+.wb-main{padding:20px 24px;flex:1}
+.wb-row{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:10px}
+.wb-item .k{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--ink-soft)}
+.wb-item .v{font-family:var(--mono);font-size:15px;font-weight:700}
+.statuschip{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.1em;padding:5px 10px;border-radius:999px}
+.st-denied{background:var(--denied-soft);color:var(--denied)}
+.st-expired{background:var(--expired-soft);color:var(--expired)}
+.st-run{background:var(--pending-soft);color:var(--pending)}
+/* ---------- 02 clocks ---------- */
+.clockgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.clock{border-radius:14px;padding:24px;border:1.5px solid var(--line);position:relative;overflow:hidden}
+.clock h3{font-family:var(--mono);font-size:11px;letter-spacing:.2em;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.clock-face{display:flex;align-items:center;gap:18px}
+.dial{--p:0;width:120px;height:120px;border-radius:50%;display:grid;place-items:center;background:
+  radial-gradient(closest-side, #fff 78%, transparent 79% 100%),
+  conic-gradient(var(--dc) calc(var(--p)*1%), #EDE9E0 0);flex:none}
+.dial::before{content:""}
+.dial-in{width:96px;height:96px;border-radius:50%;background:#fff;display:grid;place-items:center;text-align:center}
+.dial-in .dv{font-family:var(--mono);font-weight:800;font-size:26px;line-height:1}
+.dial-in .dk{font-family:var(--mono);font-size:9px;letter-spacing:.18em;color:var(--ink-soft);margin-top:3px}
+.clock h3 .statuschip{font-size:10px}
+.clock-body{flex:1;font-size:13.5px;color:var(--ink-soft)}
+.clock-body b{color:var(--ink)}
+.clock-body .mono{font-size:13px}
+.cl-insurer{background:var(--expired-soft);border-color:#D9BFE3}
+.cl-insurer .dc, .cl-insurer .dv{color:var(--expired)}
+.cl-insurer .dial{--dc:var(--expired)}
+.cl-yours{background:var(--pending-soft);border-color:#EBD3A8}
+.cl-yours .dv{color:var(--pending)}
+.cl-yours .dial{--dc:var(--pending)}
+/* timeline */
+.tl{margin-top:26px;border-left:3px solid var(--line);padding-left:26px;display:grid;gap:0;max-width:640px}
+.tl-step{position:relative;padding:0 0 22px}
+.tl-step:last-child{padding-bottom:0}
+.tl-dot{position:absolute;left:-36px;top:1px;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--line)}
+.tl-done .tl-dot{background:var(--teal);border-color:var(--teal)}
+.tl-here .tl-dot{background:var(--pending);border-color:var(--pending);box-shadow:0 0 0 6px var(--pending-soft);animation:pulse 1.6s infinite}
+.tl-bad .tl-dot{background:var(--denied);border-color:var(--denied)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(199,120,0,.35)}70%{box-shadow:0 0 0 10px rgba(199,120,0,0)}100%{box-shadow:0 0 0 0 rgba(199,120,0,0)}}
+.tl-step .t{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--ink-soft)}
+.tl-step .n{font-weight:600;font-size:14.5px}
+.tl-step .n span{font-family:var(--mono);font-size:12px;color:var(--ink-soft);font-weight:500}
+/* ---------- 03 odds ---------- */
+.oddsgrid{display:grid;grid-template-columns:340px 1fr;gap:22px;align-items:start}
+.odds-card{background:var(--teal-soft);border:1.5px solid #BCD8D3;border-radius:14px;padding:22px}
+.odds-card .oc-k{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--teal);margin-bottom:8px}
+.odds-big{font-family:var(--mono);font-weight:800;font-size:52px;color:var(--teal);line-height:1}
+.odds-big small{font-size:20px}
+.odds-s{font-family:var(--mono);font-size:11px;color:var(--ink-soft);margin-top:8px;letter-spacing:.04em}
+.odds-note{margin-top:14px;font-size:13px;color:var(--ink-soft);border-top:1px dashed #BCD8D3;padding-top:12px}
+.odds-note b{color:var(--teal)}
+table.board{width:100%;border-collapse:collapse;font-size:13px}
+.board th{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--ink-soft);text-align:left;padding:8px 10px;border-bottom:2px solid var(--line)}
+.board td{padding:9px 10px;border-bottom:1px solid #EEEAE0}
+.board tr.you td{background:var(--teal-soft);font-weight:600}
+.board .num{font-family:var(--mono);font-weight:700}
+.board .good{color:var(--cleared)} .board .mid{color:var(--pending)} .board .bad{color:var(--denied)}
+.board-src{font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);margin-top:10px;letter-spacing:.04em}
+/* ---------- 04 kit ---------- */
+.kit{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.kit-list{display:grid;gap:10px}
+.kit-item{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#FBFAF7}
+.kit-item .ki{font-size:18px;line-height:1.3}
+.kit-item .kt{font-weight:600;font-size:14px}
+.kit-item .kd{font-size:12.5px;color:var(--ink-soft)}
+.letter{border:1px solid var(--line);border-radius:12px;background:#fff;padding:22px 24px;font-size:13px;line-height:1.65;max-height:430px;overflow:auto}
+.letter .lhead{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--ink-soft);margin-bottom:14px}
+.letter p{margin-bottom:10px}
+.letter mark{background:var(--denied-soft);color:var(--denied);padding:1px 4px;border-radius:4px;font-weight:600}
+.letter .cite{background:var(--teal-soft);color:var(--teal);padding:1px 4px;border-radius:4px;font-family:var(--mono);font-size:11.5px}
+.kit-price{margin-top:14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.kit-price .pr{font-family:var(--mono);font-weight:800;font-size:22px}
+/* ---------- 05 receipt ---------- */
+.receipt-stage{text-align:center;padding:10px 0 6px}
+.stamp{display:inline-block;font-family:var(--disp);font-weight:900;font-size:clamp(44px,8vw,84px);letter-spacing:.1em;color:var(--cleared);border:6px double var(--cleared);border-radius:14px;padding:10px 44px;transform:rotate(-6deg) scale(0);opacity:0;transition:transform .45s cubic-bezier(.2,1.6,.4,1),opacity .3s}
+.stamp.go{transform:rotate(-6deg) scale(1);opacity:1}
+.receipt{margin:26px auto 0;max-width:560px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 12px 34px rgba(27,39,51,.1);overflow:hidden;text-align:left}
+.r-head{background:var(--cleared-soft);padding:14px 22px;font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--cleared);font-weight:700}
+.r-body{padding:20px 24px;display:grid;gap:12px}
+.r-row{display:flex;justify-content:space-between;gap:16px;font-size:13.5px}
+.r-row .rk{color:var(--ink-soft)}
+.r-row .rv{font-family:var(--mono);font-weight:700}
+.r-tear{height:14px;background:linear-gradient(-45deg,transparent 8px,#fff 8px) 0 0/16px 16px,linear-gradient(45deg,transparent 8px,#fff 8px) 8px 0/16px 16px, #EEEAE0;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor}
+.confetti{position:fixed;top:-12px;width:9px;height:14px;border-radius:2px;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.9}}
+.foot{text-align:center;font-family:var(--mono);font-size:11px;color:var(--ink-soft);letter-spacing:.1em;margin-top:10px}
+@media(max-width:820px){.clockgrid,.oddsgrid,.kit{grid-template-columns:1fr}.topbar{padding:14px 18px}.topbar-right .pill:first-child{display:none}.panel{padding:24px 20px}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">✚</span>
+    <div>
+      <div class="brand-name">CLEARED</div>
+      <div class="brand-sub">the prior auth tracker</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="pill">NO INSURANCE LOGIN. NO EHR. JUST YOUR LETTER.</span>
+    <span class="pill pill-live" id="clock">--:--:--</span>
+  </div>
+</header>
+
+<main class="shell">
+
+  <!-- ============ 01 THE DECODE ============ -->
+  <section class="panel" id="decode">
+    <div class="panel-kicker">01 · THE DECODE</div>
+    <h1>Your insurer has a clock. <em>It's running right now. Read the letter.</em></h1>
+    <p class="lede">Since January 1, 2026, Medicare Advantage, Medicaid, and exchange plans must decide prior auth requests in 72 hours (expedited) or 7 calendar days (standard) — and every denial must state a specific reason. Cleared reads that letter, finds both clocks, and prices your odds.</p>
+
+    <div class="dropzone">
+      <div class="dz-file">
+        <span class="dz-icon">📄</span>
+        <div>
+          <div class="dz-name">cigna_denial_2026-11-14.pdf <span class="mono" style="font-size:12px;color:var(--ink-soft)">· 2 pages · 310 KB</span></div>
+          <div class="dz-sub">forward to <b class="mono">clear@cleared.app</b> · no login, no portal, no EHR</div>
+        </div>
+      </div>
+      <button class="btn" id="decodeBtn">DECODE LETTER</button>
+    </div>
+
+    <div class="scan-wrap hidden" id="scanwrap">
+      <div class="scan-label mono" id="scanlabel">READING DENIAL…</div>
+      <div class="scan-bar"><div class="scan-fill" id="scanfill"></div></div>
+    </div>
+
+    <div class="wristband hidden" id="wristband">
+      <div class="wb-side">
+        <span class="wb-k">PATIENT</span>
+        <span class="wb-v">M. CHAVEZ</span>
+        <span class="wb-k" style="margin-top:10px">CASE</span>
+        <span class="wb-v">PA-88231</span>
+      </div>
+      <div class="wb-main">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+          <div>
+            <div style="font-family:var(--disp);font-weight:900;font-size:22px">MRI Lumbar <span class="mono" style="font-size:14px;color:var(--ink-soft)">CPT 72148</span></div>
+            <div class="mono" style="font-size:12px;color:var(--ink-soft);margin-top:3px">CIGNA · MEDICARE ADVANTAGE · EXPEDITED PA</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <span class="statuschip st-denied">DENIED 11/14</span>
+            <span class="statuschip st-expired">INSURER CLOCK VIOLATED</span>
+            <span class="statuschip st-run">APPEAL WINDOW OPEN · D-14</span>
+          </div>
+        </div>
+        <div class="wb-row">
+          <div class="wb-item"><div class="k">REASON CODE</div><div class="v">N10 · NOT MEDICALLY NECESSARY</div></div>
+          <div class="wb-item"><div class="k">FILED</div><div class="v">FRI 11/10 09:00</div></div>
+          <div class="wb-item"><div class="k">72H CLOCK EXPIRED</div><div class="v">MON 11/13 09:00</div></div>
+          <div class="wb-item"><div class="k">DECISION LATE BY</div><div class="v" style="color:var(--expired)">1 DAY 2 HRS</div></div>
+          <div class="wb-item"><div class="k">YOUR NEXT DEADLINE</div><div class="v" style="color:var(--pending)">THU 12/14 · D-14</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 02 THE TWO CLOCKS ============ -->
+  <section class="panel hidden" id="clocks">
+    <div class="panel-kicker">02 · THE TWO CLOCKS</div>
+    <h1>Two clocks are running. <em>The first one your plan already broke.</em></h1>
+    <p class="lede">The insurer's clock gates their decision. Yours gates your appeal. Cleared watches both and pushes you at D-7 and D-1.</p>
+
+    <div class="clockgrid">
+      <div class="clock cl-insurer">
+        <h3>INSURER'S 72-HOUR CLOCK <span class="statuschip st-expired">EXPIRED 11/13 09:00</span></h3>
+        <div class="clock-face">
+          <div class="dial" style="--p:100"><div class="dial-in"><div class="dv">26:02</div><div class="dk">HRS LATE</div></div></div>
+          <div class="clock-body"><b>Decision by default.</b> An expired 72-hour expedited clock is a documented violation — cite it in the appeal and in the state DOI complaint. <span class="mono">CMS-0057-F §422.560</span></div>
+        </div>
+      </div>
+      <div class="clock cl-yours">
+        <h3>YOUR 30-DAY APPEAL CLOCK <span class="statuschip st-run">RUNNING</span></h3>
+        <div class="clock-face">
+          <div class="dial" style="--p:50"><div class="dial-in"><div class="dv" id="daysLeft">14</div><div class="dk">DAYS LEFT</div></div></div>
+          <div class="clock-body"><b>External review due 12/14.</b> Standard internal appeal first (10 days), then state external review / ERIC. Cleared pre-fills both. Push alerts at <span class="mono">D-7</span> and <span class="mono">D-1</span>.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tl">
+      <div class="tl-step tl-done"><span class="tl-dot"></span><div class="t">FRI 11/10 · 09:00</div><div class="n">PA filed (expedited) <span>provider fax + portal, ref PA-88231</span></div></div>
+      <div class="tl-step tl-done tl-bad"><span class="tl-dot"></span><div class="t">MON 11/13 · 09:00</div><div class="n">72-hour clock expired — no decision <span>violation logged</span></div></div>
+      <div class="tl-step tl-done tl-bad"><span class="tl-dot"></span><div class="t">TUE 11/14 · 15:22</div><div class="n">DENIED — "not medically necessary" (N10) <span>cites guideline criterion 2, which your EMG refutes</span></div></div>
+      <div class="tl-step tl-here"><span class="tl-dot"></span><div class="t">TODAY · 11/30</div><div class="n">You are here <span>peer-to-peer requested 11/21 · decision pending · appeal packet ready</span></div></div>
+      <div class="tl-step"><span class="tl-dot"></span><div class="t">THU 12/14</div><div class="n">Appeal clock expires <span>external review / ERIC if internal appeal is denied</span></div></div>
+    </div>
+  </section>
+
+  <!-- ============ 03 THE ODDS ============ -->
+  <section class="panel hidden" id="odds">
+    <div class="panel-kicker">03 · THE ODDS BOARD</div>
+    <h1>Your doctor says "these usually get approved." <em>Here's the number.</em></h1>
+    <p class="lede">Only 11.5% of prior-auth denials are appealed — and 80.7% of the ones that are get overturned (KFF, Jan 2026). The odds below seed from the plan report cards insurers are now required to publish, and sharpen with every Cleared outcome.</p>
+
+    <div class="oddsgrid">
+      <div class="odds-card">
+        <div class="oc-k">YOUR SLICE · CIGNA MA · MRI · "NOT MEDICALLY NECESSARY"</div>
+        <div class="odds-big">61<small>%</small></div>
+        <div class="odds-s">OVERTURNED ON APPEAL · n=1,204 · CMS Q3-26 + CLEARED</div>
+        <div class="odds-note">Your slice beats the plan's posted rate <b>+14 pts</b> — the clock violation and the EMG exhibit are why. 37% of patients in this slice wait &gt;5 days for a decision; yours waited 4 days 2 hrs.</div>
+      </div>
+      <div>
+        <table class="board">
+          <thead><tr><th>PLAN (MA)</th><th>FIRST-PASS APPROVAL</th><th>OVERTURN ON APPEAL</th><th>SOURCE</th></tr></thead>
+          <tbody>
+            <tr><td>Centene</td><td class="num good">90%</td><td class="num good">95.5%</td><td class="mono" style="font-size:11px">CMS 2025</td></tr>
+            <tr><td>Kaiser Permanente</td><td class="num good">89%</td><td class="num bad">51.0%</td><td class="mono" style="font-size:11px">CMS 2025</td></tr>
+            <tr class="you"><td>Cigna</td><td class="num mid">84%</td><td class="num mid">61%</td><td class="mono" style="font-size:11px">Q3-26 + crowd</td></tr>
+            <tr><td>UnitedHealthcare</td><td class="num bad">87.2%</td><td class="num mid">58%</td><td class="mono" style="font-size:11px">CMS 2024</td></tr>
+            <tr><td>Humana</td><td class="num mid">86%</td><td class="num mid">64%</td><td class="mono" style="font-size:11px">CMS 2025</td></tr>
+            <tr><td>Elevance</td><td class="num good">95.8%</td><td class="num mid">55%</td><td class="mono" style="font-size:11px">CMS 2024</td></tr>
+          </tbody>
+        </table>
+        <div class="board-src">FULL REPORT CARD: 14 INSURERS × 3 COVERAGE TYPES · REFRESHES QUARTERLY WITH THE CMS DATA DROP · <a href="#" style="color:var(--teal)">view the shelf →</a></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 04 THE APPEAL KIT ============ -->
+  <section class="panel hidden" id="kit">
+    <div class="panel-kicker">04 · THE APPEAL KIT</div>
+    <h1>Five pages. <em>Ten minutes. One number the plan has to beat: 61%.</em></h1>
+    <p class="lede">The AMA says 52% of doctors skip appealing because there's no staff time. The kit does the paperwork; you file it. Cleared never signs as you.</p>
+
+    <div class="kit">
+      <div>
+        <div class="kit-list">
+          <div class="kit-item"><span class="ki">📝</span><div><div class="kt">Appeal letter</div><div class="kd">Cites the plan's own stated reason (N10) and its own criteria, criterion by criterion</div></div></div>
+          <div class="kit-item"><span class="ki">⏱️</span><div><div class="kt">Clock-violation exhibit</div><div class="kd">Filed 11/10 09:00 → 72h expired 11/13 09:00 → decided 11/14 15:22, with CMS-0057-F cited</div></div></div>
+          <div class="kit-item"><span class="ki">🩺</span><div><div class="kt">Peer-to-peer request</div><div class="kd">Pre-filled with the EMG that refutes "criterion 2" — your doctor's one 15-minute call</div></div></div>
+          <div class="kit-item"><span class="ki">🏛️</span><div><div class="kt">FL DOI complaint + ERIC backup</div><div class="kd">State external review template, with the DOI's own PA complaint portal link</div></div></div>
+          <div class="kit-item"><span class="ki">📎</span><div><div class="kt">Evidence checklist</div><div class="kd">What to attach, in what order, in one PDF binder — nothing missing, nothing extra</div></div></div>
+        </div>
+        <div class="kit-price">
+          <button class="btn" id="kitBtn">GENERATE KIT</button>
+          <div><span class="pr">$29</span> <span style="font-family:var(--mono);font-size:11px;color:var(--ink-soft)">ONE-TIME · PER CASE</span></div>
+        </div>
+      </div>
+      <div class="letter" id="letter" >
+        <div class="lhead">APPEAL LETTER · PA-88231 · GENERATED 11/30/2026</div>
+        <p>RE: Request for internal appeal of denial, MRI lumbar spine (CPT 72148), member M. Chavez, reference PA-88231, denied 11/14/2026.</p>
+        <p>This appeal is timely, filed day 16 of the 30-day window ending <mark>12/14/2026</mark>.</p>
+        <p>The initial review was also <b>untimely</b>. The expedited request was filed 11/10/2026 at 09:00; the 72-hour decision deadline under <span class="cite">42 CFR 422.560 / CMS-0057-F</span> expired <mark>11/13/2026 09:00</mark>; a decision was issued 11/14/2026 at 15:22 — 26 hours and 2 minutes late.</p>
+        <p>The stated reason, <mark>"not medically necessary — fails guideline criterion 2"</mark>, is contradicted by the attached EMG of 10/29/2026 demonstrating right L5 radiculopathy consistent with the ordering physician's documented indication. Criterion 2 requires exclusion of radiculopathy <i>by clinical exam alone</i>; the exam was inconclusive, which is precisely why the MRI was ordered.</p>
+        <p>We request (1) reversal of the denial, and (2) scheduling of a peer-to-peer review with the treating physician, requested 11/21/2026 and not yet conducted.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 05 THE RECEIPT ============ -->
+  <section class="panel hidden" id="receipt">
+    <div class="panel-kicker">05 · THE RECEIPT</div>
+    <h1>Cleared is the only confetti this app fires.</h1>
+    <p class="lede">When the appeal wins, you get the artifact: what happened, how long it took, and what your plan's real odds were.</p>
+    <div class="receipt-stage">
+      <div class="stamp" id="stamp">CLEARED</div>
+      <div>
+        <button class="btn ghost" id="playBtn">▶ PLAY OUTCOME (DEMO)</button>
+      </div>
+    </div>
+    <div class="receipt hidden" id="receiptCard">
+      <div class="r-head">CLEARED · PRIOR AUTH OUTCOME RECEIPT</div>
+      <div class="r-body">
+        <div class="r-row"><span class="rk">Service</span><span class="rv">MRI LUMBAR · CPT 72148</span></div>
+        <div class="r-row"><span class="rk">Plan</span><span class="rv">CIGNA · MEDICARE ADVANTAGE</span></div>
+        <div class="r-row"><span class="rk">Denied</span><span class="rv" style="color:var(--denied)">11/14 · N10</span></div>
+        <div class="r-row"><span class="rk">Appeal filed</span><span class="rv">11/21 · KIT + PEER-TO-PEER</span></div>
+        <div class="r-row"><span class="rk">Overturned</span><span class="rv" style="color:var(--cleared)">11/30 · MEDICAL DIRECTOR</span></div>
+        <div class="r-row"><span class="rk">Total</span><span class="rv">16 DAYS</span></div>
+        <div class="r-row"><span class="rk">Your slice's odds</span><span class="rv">61% · n=1,204 — you're now in it</span></div>
+      </div>
+      <div class="r-tear"></div>
+    </div>
+  </section>
+
+  <div class="foot">CLEARED · CONCEPT PROTOTYPE · DATA: KFF JAN+SEP 2026 · AMA DEC 2025 · OIG JUN 2026 · CMS-0057-F · DEMO LETTER IS FICTIONAL</div>
+</main>
+
+<script>
+const $=s=>document.querySelector(s);
+const ticks=['READING DENIAL…','PARSING REASON CODE…','FINDING THE CLOCKS…','PRICING YOUR ODDS…'];
+let t=0;
+$('#decodeBtn').addEventListener('click',()=>{
+  const btn=$('#decodeBtn');btn.disabled=true;btn.textContent='READING…';
+  $('#scanwrap').classList.remove('hidden');
+  const iv=setInterval(()=>{
+    t++;$('#scanfill').style.width=Math.min(100,t*8)+'%';
+    $('#scanlabel').textContent=ticks[Math.min(ticks.length-1,Math.floor(t/2))];
+    if(t>=13){
+      clearInterval(iv);
+      $('#wristband').classList.remove('hidden');
+      ['clocks','odds','kit','receipt'].forEach(id=>document.getElementById(id).classList.remove('hidden'));
+      btn.textContent='DECODED ✓';
+      setTimeout(()=>document.getElementById('clocks').scrollIntoView({behavior:'smooth',block:'start'}),250);
+    }
+  },140);
+});
+$('#kitBtn').addEventListener('click',()=>{
+  const b=$('#kitBtn');b.textContent='KIT READY ✓';b.disabled=true;
+  b.style.background='var(--cleared)';
+});
+function confetti(){
+  const colors=['#2E9E5B','#0E5F5B','#C77800','#F7F5F0'];
+  for(let i=0;i<90;i++){
+    const c=document.createElement('div');c.className='confetti';
+    c.style.left=Math.random()*100+'vw';
+    c.style.background=colors[i%colors.length];
+    c.style.animationDuration=(1.4+Math.random()*1.6)+'s';
+    c.style.animationDelay=(Math.random()*.5)+'s';
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(),3500);
+  }
+}
+$('#playBtn').addEventListener('click',()=>{
+  $('#receiptCard').classList.remove('hidden');
+  setTimeout(()=>{$('#stamp').classList.add('go');confetti();},150);
+  const b=$('#playBtn');b.textContent='PLAYED ✓';b.disabled=true;
+});
+function tick(){
+  const d=new Date();
+  $('#clock').textContent=d.toTimeString().slice(0,8)+' ET';
+}
+tick();setInterval(tick,1000);
+</script>
+</body>
+</html>
