@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OffDuty — PTO Boundary Shield (Prototype)</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1e222c; --line:#2a2f3b;
+    --text:#e8eaf0; --muted:#8b93a7; --accent:#ffb454; --accent2:#4fd1a5;
+    --red:#ff6b6b; --yellow:#ffd166; --green:#4fd1a5;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--text); min-height:100vh;
+    display:flex; justify-content:center; padding:24px 12px 64px;
+  }
+  .app{width:100%; max-width:520px;}
+  .brand{display:flex; align-items:center; gap:10px; margin-bottom:18px;}
+  .brand .logo{
+    width:42px; height:42px; border-radius:12px; background:linear-gradient(135deg,var(--accent),#ff7b54);
+    display:flex; align-items:center; justify-content:center; font-size:22px;
+  }
+  .brand h1{font-size:22px; letter-spacing:.3px;}
+  .brand small{display:block; color:var(--muted); font-size:12px; font-weight:400;}
+
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px;}
+
+  /* Shield status */
+  .shield{display:flex; align-items:center; justify-content:space-between; gap:12px;}
+  .shield .left{display:flex; align-items:center; gap:12px;}
+  .shield .dot{width:14px; height:14px; border-radius:50%; background:var(--red); box-shadow:0 0 12px var(--red); animation:pulse 1.6s infinite;}
+  .shield .dot.off{background:var(--green); box-shadow:0 0 12px var(--green); animation:none;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .shield h2{font-size:17px;}
+  .shield p{color:var(--muted); font-size:12.5px; margin-top:2px;}
+  .toggle{
+    position:relative; width:52px; height:28px; border-radius:14px; background:var(--red);
+    border:none; cursor:pointer; transition:background .2s; flex-shrink:0;
+  }
+  .toggle.off{background:#2f6e56;}
+  .toggle::after{
+    content:""; position:absolute; top:3px; left:27px; width:22px; height:22px; border-radius:50%;
+    background:#fff; transition:left .2s;
+  }
+  .toggle.off::after{left:3px;}
+
+  .ptostrip{display:flex; gap:4px; margin-top:14px;}
+  .ptostrip .day{
+    flex:1; text-align:center; padding:6px 0; border-radius:8px; font-size:11px; color:var(--muted);
+    background:var(--panel2); border:1px solid var(--line);
+  }
+  .ptostrip .day.leave{background:rgba(79,209,165,.15); border-color:var(--green); color:var(--green); font-weight:600;}
+  .ptostrip .day.today{outline:2px solid var(--accent);}
+  .strip-labels{display:flex; justify-content:space-between; font-size:10.5px; color:var(--muted); margin-top:6px;}
+
+  /* Stats */
+  .stats{display:grid; grid-template-columns:repeat(3,1fr); gap:10px;}
+  .stat{background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:12px; text-align:center;}
+  .stat .num{font-size:22px; font-weight:700;}
+  .stat .num.bad{color:var(--red);}
+  .stat .num.good{color:var(--green);}
+  .stat .lbl{font-size:10.5px; color:var(--muted); margin-top:3px; line-height:1.3;}
+
+  /* Score */
+  .scorebar{height:10px; background:var(--panel2); border-radius:5px; overflow:hidden; margin-top:8px;}
+  .scorebar .fill{height:100%; width:78%; background:linear-gradient(90deg,var(--accent2),#7ce7c3); border-radius:5px;}
+  .score-head{display:flex; justify-content:space-between; align-items:baseline;}
+  .score-head .big{font-size:30px; font-weight:800;}
+  .score-head .sub{color:var(--muted); font-size:12px;}
+
+  /* Inbox */
+  .section-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;}
+  .section-head h3{font-size:15px;}
+  .chip{font-size:11px; padding:3px 10px; border-radius:20px; background:var(--panel2); border:1px solid var(--line); color:var(--muted);}
+  .msg{
+    background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:12px;
+    margin-bottom:10px; cursor:pointer; transition:border-color .15s, transform .1s;
+  }
+  .msg:hover{border-color:var(--accent);}
+  .msg .row1{display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;}
+  .msg .who{font-size:13px; font-weight:600;}
+  .msg .who span{color:var(--muted); font-weight:400; font-size:11px; margin-left:6px;}
+  .tag{font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:6px;}
+  .tag.red{background:rgba(255,107,107,.15); color:var(--red);}
+  .tag.yellow{background:rgba(255,209,102,.15); color:var(--yellow);}
+  .tag.green{background:rgba(79,209,165,.15); color:var(--green);}
+  .msg .text{font-size:13px; color:#c6ccd9; line-height:1.45;}
+  .msg .reply{
+    margin-top:10px; background:var(--panel); border:1px dashed var(--line); border-radius:10px;
+    padding:10px; font-size:12px; color:var(--muted); display:none; line-height:1.4;
+  }
+  .msg.open .reply{display:block;}
+  .msg .actions{display:none; gap:8px; margin-top:10px;}
+  .msg.open .actions{display:flex;}
+  .btn{
+    border:none; border-radius:8px; padding:7px 12px; font-size:12px; font-weight:600; cursor:pointer;
+  }
+  .btn.primary{background:var(--accent); color:#1a1206;}
+  .btn.ghost{background:transparent; border:1px solid var(--line); color:var(--muted);}
+  .msg.deflected{opacity:.55;}
+  .msg.deflected .actions{display:none !important;}
+  .msg.deflected .reply{border-style:solid; border-color:var(--green); color:var(--green);}
+
+  /* Log */
+  .log-item{display:flex; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:12.5px;}
+  .log-item:last-child{border-bottom:none;}
+  .log-item .t{color:var(--muted); width:86px; flex-shrink:0; font-variant-numeric:tabular-nums;}
+  .log-item .c{width:52px; flex-shrink:0; color:var(--muted);}
+  .log-item .d{flex:1; color:#c6ccd9;}
+  .log-item .cls{flex-shrink:0; font-size:11px;}
+
+  /* Report */
+  .report{display:none;}
+  .report.show{display:block;}
+  .report h3{margin-bottom:4px;}
+  .report .meta{color:var(--muted); font-size:12px; margin-bottom:12px;}
+  .report .findings{list-style:none;}
+  .report .findings li{
+    padding:8px 0; border-bottom:1px solid var(--line); font-size:13px; line-height:1.45;
+  }
+  .report .findings li b{color:var(--accent);}
+  .hash{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:10px; color:var(--muted); word-break:break-all; margin-top:12px;}
+  .proto-note{
+    text-align:center; color:var(--muted); font-size:11px; margin-top:20px;
+  }
+  .hide{display:none !important;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="brand">
+    <div class="logo">⛔</div>
+    <div>
+      <h1>OffDuty</h1>
+      <small>PTO Boundary Shield · prototype</small>
+    </div>
+  </div>
+
+  <!-- ===== SHIELD STATUS ===== -->
+  <div class="card shield">
+    <div class="left">
+      <div class="dot" id="dot"></div>
+      <div>
+        <h2 id="shieldTitle">Shield Active — On PTO</h2>
+        <p id="shieldSub">Dec 8 → Dec 14 · 6 days left · intercepting Slack, Teams, email, SMS</p>
+      </div>
+    </div>
+    <button class="toggle" id="toggle" aria-label="toggle shield"></button>
+  </div>
+
+  <div class="card">
+    <div class="ptostrip" id="ptostrip"></div>
+    <div class="strip-labels"><span>Dec 1</span><span>Dec 15</span></div>
+  </div>
+
+  <!-- ===== SCORE ===== -->
+  <div class="card">
+    <div class="score-head">
+      <div>
+        <div class="big" style="color:var(--accent2)">78<span style="font-size:15px">/100</span></div>
+        <div class="sub">OffDuty Score · last 90 days</div>
+      </div>
+      <div class="sub" style="text-align:right">
+        <b style="color:var(--accent)">3.4 hrs</b><br>reclaimed this month
+      </div>
+    </div>
+    <div class="scorebar"><div class="fill"></div></div>
+    <div class="sub" style="margin-top:8px">
+      22 of your 28 off-hours/PTO pings this quarter were <b style="color:var(--text)">non-urgent</b>.
+      71% came after 8 PM. Your manager ranks in the top decile for off-hours contact on your team.
+    </div>
+  </div>
+
+  <!-- ===== INTERCEPTED INBOX ===== -->
+  <div class="card" id="inboxCard">
+    <div class="section-head">
+      <h3>📥 Intercepted while you're off</h3>
+      <span class="chip" id="inboxCount">4 intercepted</span>
+    </div>
+    <div id="inbox"></div>
+  </div>
+
+  <!-- ===== LOG ===== -->
+  <div class="card">
+    <div class="section-head">
+      <h3>🗂 Boundary Log</h3>
+      <button class="btn ghost" id="exportBtn">Export report</button>
+    </div>
+    <div id="log"></div>
+  </div>
+
+  <!-- ===== REPORT ===== -->
+  <div class="card report" id="report">
+    <h3>📄 OffDuty Boundary Report</h3>
+    <div class="meta">Period: Sep 2 – Dec 2, 2026 · 28 off-hours/PTO contacts · 5 channels · generated Dec 2, 2026</div>
+    <ul class="findings">
+      <li><b>71%</b> of off-hours contact arrived after 8:00 PM local time; <b>43%</b> on weekends.</li>
+      <li><b>22 of 28 (79%)</b> were classified non-urgent — median time-to-real-response available next business day.</li>
+      <li>Manager <b>“A. Reyes”</b> generated 9 of 28 contacts (32%) — 4.2× your team's median off-hours rate.</li>
+      <li><b>6 contacts during approved PTO</b> (Nov 10–14). 5 were non-urgent. 1 (production incident, correctly escalated) resolved in 11 min via your on-call phone only.</li>
+      <li>Estimated attention cost to employee: <b>≈ 14.2 hours</b> over the quarter (1.8 min/ping average interruption + recovery).</li>
+    </ul>
+    <div class="hash">integrity: sha256 9f3ac4…e21b (append-only, hash-chained log · 28 entries · 0 gaps)</div>
+    <div style="margin-top:12px; display:flex; gap:8px;">
+      <button class="btn primary" onclick="window.print()">Print / Save PDF</button>
+      <button class="btn ghost" onclick="document.getElementById('report').classList.remove('show')">Close</button>
+    </div>
+  </div>
+
+  <div class="proto-note">Interactive prototype · all data is simulated client-side · no network calls</div>
+</div>
+
+<script>
+// ---------- demo data ----------
+const MSGS = [
+  { who:"A. Reyes (Manager)", chan:"Slack", time:"Tue 9:42 PM", cls:"yellow",
+    text:"Hey, quick question on the Q1 launch doc — are we still on track for the pricing section? No rush obviously, but I need to prep Monday's exec update.",
+    reply:"🟡 DEFLECT · “Thanks A — I'm on PTO through Dec 14. The pricing section was finalized Friday (v2 in the shared drive). If Monday's exec update truly can't wait, I'm reachable by phone for anything that's a blocker. Everything else waits for my return.”" },
+  { who:"Growth channel", chan:"Slack", time:"Wed 11:05 PM", cls:"green",
+    text:"FYI — the Black Friday numbers are in 📈 Revenue +18% vs last year. Full breakdown in the Notion doc whenever you're back!",
+    reply:"🟢 HOLD · “Auto-acked: I'm on PTO until Dec 14 and will review on return. Not urgent per triage — no reply queued.”" },
+  { who:"IT / Helpdesk", chan:"Email", time:"Thu 8:15 AM", cls:"green",
+    text:"Reminder: your MFA hardware token expires Jan 5. Please renew via the self-service portal at your convenience.",
+    reply:"🟢 HOLD · “Auto-acked: MFA token renewal noted for return. 44 days remaining — no action required while away.”" },
+  { who:"On-Call rotation", chan:"SMS", time:"Fri 2:31 AM", cls:"red",
+    text:"[Pager] PROD: api.east-1 5xx spike (12.4% > 5% threshold). Runbook: https://runbooks/payments/5xx — ack required.",
+    reply:"🔴 ESCALATE · genuinely urgent: production incident, auto-routed to your phone. Triage prefilter short-circuited (incident channel) — model never saw it." },
+];
+
+const LOG = [
+  { t:"Dec 2 · 2:31 AM", c:"SMS",   d:"PROD incident — escalated", cls:"🔴", ok:true  },
+  { t:"Dec 2 · 8:15 AM", c:"Email", d:"MFA renewal reminder — held", cls:"🟢", ok:true  },
+  { t:"Dec 1 · 11:05 PM",c:"Slack", d:"FYI revenue numbers — held", cls:"🟢", ok:true  },
+  { t:"Dec 1 · 9:42 PM", c:"Slack", d:"Manager question — deflected", cls:"🟡", ok:true },
+  { t:"Nov 28 · 7:58 PM",c:"Teams", d:"Scheduling ask — deflected", cls:"🟢", ok:true  },
+  { t:"Nov 28 · 9:14 PM",c:"Slack", d:"Manager ping (non-urgent) — deflected", cls:"🟡", ok:false },
+  { t:"Nov 27 · 11:30 PM",c:"Email",d:"“Quick favor” — held", cls:"🟢", ok:true  },
+];
+
+// ---------- render ----------
+const inbox = document.getElementById('inbox');
+MSGS.forEach((m, i) => {
+  const el = document.createElement('div');
+  el.className = 'msg';
+  el.innerHTML = `
+    <div class="row1">
+      <div class="who">${m.who}<span>${m.chan} · ${m.time}</span></div>
+      <div class="tag ${m.cls}">${m.cls === 'red' ? '🔴 URGENT' : m.cls === 'yellow' ? '🟡 BORDERLINE' : '🟢 NOT URGENT'}</div>
+    </div>
+    <div class="text">${m.text}</div>
+    <div class="reply">${m.reply}</div>
+    <div class="actions">
+      <button class="btn primary act-respond">Send deflection</button>
+      <button class="btn ghost act-ignore">Snooze 1h</button>
+    </div>`;
+  el.addEventListener('click', (e) => {
+    if (e.target.closest('button')) return;
+    el.classList.toggle('open');
+  });
+  const send = el.querySelector('.act-respond');
+  send.addEventListener('click', () => {
+    el.classList.add('open','deflected');
+    send.textContent = '✓ Deflected — logged';
+    logEntry(`${m.time}`, m.chan, `Deflected: ${m.who}`, m.cls === 'yellow' ? '🟡' : '🟢', true);
+    bumpStats();
+  });
+  el.querySelector('.act-ignore').addEventListener('click', (e) => {
+    e.stopPropagation();
+    el.classList.add('open','deflected');
+    el.querySelector('.reply').textContent = '⏳ Snoozed 1 hour — will re-queue unless triage downgrades it.';
+  });
+  inbox.appendChild(el);
+});
+
+function logEntry(t, c, d, cls, ok){
+  const el = document.createElement('div');
+  el.className = 'log-item';
+  el.innerHTML = `<div class="t">${t}</div><div class="c">${c}</div><div class="d">${d}</div><div class="cls">${cls}${ok ? '' : ' ⚠'}</div>`;
+  document.getElementById('log').prepend(el);
+}
+LOG.forEach(l => logEntry(l.t, l.c, l.d, l.cls, l.ok));
+
+// ---------- PTO strip ----------
+const strip = document.getElementById('ptostrip');
+for (let d = 1; d <= 15; d++){
+  const el = document.createElement('div');
+  el.className = 'day';
+  el.textContent = d;
+  if (d >= 8 && d <= 14) el.classList.add('leave');
+  if (d === 2) el.classList.add('today');
+  strip.appendChild(el);
+}
+
+// ---------- stats ----------
+let pings = 4, nonUrgent = 2;
+function bumpStats(){ pings++; nonUrgent++; document.getElementById('inboxCount').textContent = pings + ' intercepted'; }
+
+// ---------- toggle ----------
+const toggle = document.getElementById('toggle');
+let on = true;
+toggle.addEventListener('click', () => {
+  on = !on;
+  toggle.classList.toggle('off', !on);
+  document.getElementById('dot').classList.toggle('off', !on);
+  document.getElementById('shieldTitle').textContent = on ? 'Shield Active — On PTO' : 'Shield Paused — Work Mode';
+  document.getElementById('shieldSub').textContent = on
+    ? 'Dec 8 → Dec 14 · 6 days left · intercepting Slack, Teams, email, SMS'
+    : 'Interception off · pings will reach you directly · log continues';
+  document.getElementById('inboxCard').classList.toggle('hide', !on);
+});
+
+// ---------- report ----------
+document.getElementById('exportBtn').addEventListener('click', () => {
+  document.getElementById('report').classList.add('show');
+  document.getElementById('report').scrollIntoView({behavior:'smooth'});
+});
+</script>
+</body>
+</html>
