@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lattice — The Harvest-Now Audit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0A0E1A; --panel:#111726; --panel2:#161e30; --line:#1F2A3E;
+    --cyan:#5EEAD4; --amber:#FFB454; --red:#F85149; --green:#3FB950; --cream:#F4EEE2;
+    --txt:#E8EDF2; --dim:#9AA7B4; --faint:#5E6B7E;
+    --mono:'JetBrains Mono',monospace; --serif:'Fraunces',serif; --sans:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--navy);color:var(--txt);font-family:var(--sans);font-size:15px;line-height:1.55;
+    background-image:radial-gradient(1100px 480px at 75% -10%,rgba(94,234,212,.06),transparent),radial-gradient(800px 400px at 8% 110%,rgba(248,81,73,.05),transparent);}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 20px 90px}
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 0 14px;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand .mark{width:34px;height:34px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;color:var(--cyan);font-size:18px}
+  .brand b{font-family:var(--serif);font-weight:900;font-size:19px;letter-spacing:.2px}
+  .brand small{color:var(--faint);font-family:var(--mono);font-size:10.5px;display:block;margin-top:-2px}
+  nav{display:flex;gap:4px;flex-wrap:wrap}
+  nav button{background:none;border:1px solid transparent;color:var(--dim);font-family:var(--mono);font-size:11.5px;letter-spacing:.4px;padding:7px 12px;border-radius:8px;cursor:pointer;text-transform:uppercase}
+  nav button:hover{color:var(--txt);background:var(--panel)}
+  nav button.on{color:var(--cyan);border-color:rgba(94,234,212,.4);background:rgba(94,234,212,.07)}
+  .screen{display:none;animation:fade .35s ease}
+  .screen.show{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .cols{display:grid;grid-template-columns:360px 1fr;gap:18px;margin-top:18px}
+  @media(max-width:880px){.cols{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .card h3{font-family:var(--mono);font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--faint);margin-bottom:12px}
+  .btn{background:var(--cyan);color:#062019;border:none;border-radius:10px;font-family:var(--mono);font-weight:700;font-size:13px;letter-spacing:.4px;padding:12px 18px;cursor:pointer;text-transform:uppercase}
+  .btn:hover{filter:brightness(1.08)}
+  .btn.ghost{background:var(--panel2);color:var(--dim);border:1px solid var(--line)}
+  .btn.warn{background:var(--amber);color:#2A1A04}
+  .stamp{display:inline-block;font-family:var(--mono);font-weight:700;font-size:10.5px;letter-spacing:.8px;padding:4px 9px;border-radius:6px;border:1.5px solid;transform:rotate(-2deg);white-space:nowrap}
+  .s-red{color:var(--red);border-color:var(--red);background:rgba(248,81,73,.08)}
+  .s-amber{color:var(--amber);border-color:var(--red0,var(--amber));background:rgba(255,180,84,.08)}
+  .s-green{color:var(--green);border-color:var(--green);background:rgba(63,185,80,.08)}
+  .s-cyan{color:var(--cyan);border-color:var(--cyan);background:rgba(94,234,212,.08)}
+  /* ---------- CENSUS ---------- */
+  .hero{padding:34px 0 8px}
+  .hero h1{font-family:var(--serif);font-weight:900;font-size:clamp(30px,4.5vw,46px);line-height:1.08;max-width:760px}
+  .hero h1 em{font-style:normal;color:var(--cyan)}
+  .hero p{color:var(--dim);margin-top:14px;max-width:640px;font-size:16px}
+  .lattice{position:relative;height:120px;margin-top:22px;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:
+    linear-gradient(rgba(31,42,62,.5) 1px,transparent 1px),linear-gradient(90deg,rgba(31,42,62,.5) 1px,transparent 1px);background-size:24px 24px}
+  .lattice .node{position:absolute;width:9px;height:9px;border-radius:50%}
+  .lattice .n-red{background:var(--red);box-shadow:0 0 14px rgba(248,81,73,.9);animation:blink 1.6s infinite}
+  .lattice .n-amber{background:var(--amber);box-shadow:0 0 10px rgba(255,180,84,.7);animation:blink 2.2s .4s infinite}
+  .lattice .n-green{background:var(--green);box-shadow:0 0 8px rgba(63,185,80,.5)}
+  .lattice .n-dim{background:#2A3550}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+  .lattice .lbl{position:absolute;bottom:8px;left:12px;font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:1px}
+  .pledge{margin-top:16px;border:1px solid rgba(94,234,212,.35);background:rgba(94,234,212,.05);border-radius:12px;padding:12px 16px;font-family:var(--mono);font-size:12px;color:var(--cyan);letter-spacing:.2px}
+  .q{margin-bottom:14px}
+  .q label{display:block;font-size:13.5px;font-weight:600;margin-bottom:7px}
+  .q label small{color:var(--faint);font-weight:400;font-family:var(--mono);font-size:10.5px;display:block}
+  .optrow{display:flex;gap:7px;flex-wrap:wrap}
+  .opt{background:var(--panel2);border:1px solid var(--line);color:var(--dim);border-radius:8px;font-family:var(--mono);font-size:11.5px;padding:7px 11px;cursor:pointer}
+  .opt:hover{color:var(--txt);border-color:#2d3d58}
+  .opt.on{color:var(--cyan);border-color:rgba(94,234,212,.5);background:rgba(94,234,212,.08)}
+  .addr{width:100%;background:var(--navy);border:1px solid var(--line);border-radius:10px;color:var(--txt);font-family:var(--mono);font-size:12px;padding:10px 12px;outline:none}
+  .addr:focus{border-color:var(--cyan)}
+  /* ---------- LEDGER ---------- */
+  .headline{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+  @media(max-width:700px){.headline{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .stat .n{font-family:var(--mono);font-weight:700;font-size:30px;line-height:1}
+  .stat .t{font-family:var(--mono);font-size:10.5px;color:var(--faint);letter-spacing:1px;text-transform:uppercase;margin-top:6px}
+  .stat.crit .n{color:var(--red)} .stat.warn .n{color:var(--amber)} .stat.ok .n{color:var(--green)} .stat.safe .n{color:var(--cyan)}
+  .verdict{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .verdict .v{font-family:var(--serif);font-weight:900;font-size:21px}
+  .verdict .v em{color:var(--amber);font-style:normal}
+  .verdict p{color:var(--dim);margin-top:8px;font-size:14px}
+  .row{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:10px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;position:relative;overflow:hidden}
+  .row .name{font-weight:600;font-size:14.5px}
+  .row .name code{font-family:var(--mono);font-size:11.5px;color:var(--faint);font-weight:400;display:block;margin-top:2px}
+  .row .meta{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:6px}
+  .row .right{text-align:right;display:flex;flex-direction:column;gap:7px;align-items:flex-end}
+  .hbar{width:150px;height:6px;background:var(--panel2);border-radius:3px;overflow:hidden}
+  .hbar i{display:block;height:100%;background:var(--red)}
+  .hbar.a i{background:var(--amber)} .hbar.g i{background:var(--green)} .hbar.c i{background:var(--cyan)}
+  .row .fix{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+  .row .act{margin-top:4px}
+  .note{font-size:12.5px;color:var(--dim);margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+  .note b{color:var(--txt)}
+  /* ---------- SWEEP ---------- */
+  .steps{margin-top:6px}
+  .step{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .step:last-child{border-bottom:none}
+  .tick{flex:0 0 30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--mono);font-size:13px;color:var(--faint);cursor:pointer;background:var(--panel2);user-select:none}
+  .tick.done{border-color:var(--green);color:var(--green);background:rgba(63,185,80,.1)}
+  .step .body b{font-size:14.5px}
+  .step .body p{color:var(--dim);font-size:13.5px;margin-top:3px}
+  .step .body code{font-family:var(--mono);font-size:12px;color:var(--cyan);background:rgba(94,234,212,.07);padding:1px 6px;border-radius:5px}
+  .neverb{margin-top:14px;border:1px solid rgba(248,81,73,.4);background:rgba(248,81,73,.06);border-radius:12px;padding:14px 16px}
+  .neverb h4{font-family:var(--mono);font-size:11px;letter-spacing:1px;color:var(--red);text-transform:uppercase;margin-bottom:8px}
+  .neverb li{color:var(--dim);font-size:13px;margin-left:18px;margin-top:4px}
+  .neverb li b{color:var(--txt)}
+  .prog{font-family:var(--mono);font-size:11.5px;color:var(--faint);margin-top:12px}
+  .prog b{color:var(--cyan)}
+  /* ---------- RADAR ---------- */
+  .qindex{display:flex;align-items:center;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:18px}
+  .gauge{flex:0 0 90px;height:90px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--red) 0 27%,var(--amber) 27% 50%,var(--panel2) 50% 100%);position:relative}
+  .gauge::before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--panel)}
+  .gauge b{position:relative;font-family:var(--mono);font-size:24px}
+  .qindex .txt{flex:1}
+  .qindex .txt b{font-family:var(--serif);font-size:16px}
+  .qindex .txt p{color:var(--dim);font-size:13px;margin-top:4px}
+  .spine{margin-top:16px;position:relative;padding-left:22px}
+  .spine::before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:var(--line)}
+  .evt{position:relative;padding:12px 0 14px;border-bottom:1px solid var(--line)}
+  .evt::before{content:"";position:absolute;left:-21px;top:18px;width:10px;height:10px;border-radius:50%;background:var(--navy);border:2px solid var(--cyan)}
+  .evt.hot::before{border-color:var(--red);box-shadow:0 0 10px rgba(248,81,73,.6)}
+  .evt .d{font-family:var(--mono);font-size:10.5px;color:var(--faint);letter-spacing:.8px}
+  .evt .t{font-weight:600;margin-top:2px}
+  .evt .m{color:var(--dim);font-size:13px;margin-top:4px}
+  .quote2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+  @media(max-width:700px){.quote2{grid-template-columns:1fr}}
+  .qt{border-radius:12px;padding:14px 16px;font-size:13.5px}
+  .qt.a{border:1px solid rgba(255,180,84,.4);background:rgba(255,180,84,.06)}
+  .qt.b{border:1px solid rgba(94,234,212,.4);background:rgba(94,234,212,.06)}
+  .qt .src{font-family:var(--mono);font-size:10.5px;color:var(--faint);display:block;margin-top:8px}
+  /* ---------- SCAM ---------- */
+  .scambox{width:100%;min-height:110px;background:var(--navy);border:1px solid var(--line);border-radius:10px;color:var(--txt);font-family:var(--mono);font-size:12.5px;padding:12px;outline:none;resize:vertical}
+  .scambox:focus{border-color:var(--amber)}
+  .scamout{margin-top:14px;position:relative;border-radius:14px;border:1px solid var(--line);background:var(--panel);padding:22px;overflow:hidden;display:none}
+  .scamout.show{display:block;animation:fade .3s ease}
+  .bigstamp{position:absolute;top:14px;right:16px;font-family:var(--serif);font-weight:900;font-size:34px;color:var(--red);border:4px solid var(--red);border-radius:10px;padding:4px 18px;transform:rotate(8deg);letter-spacing:2px;background:rgba(10,14,26,.85)}
+  .bigstamp.safec{color:var(--green);border-color:var(--green)}
+  .tells{margin-top:12px}
+  .tells li{list-style:none;color:var(--dim);font-size:13.5px;padding:7px 0;border-bottom:1px dashed var(--line)}
+  .tells li b{color:var(--red)}
+  /* ---------- RECEIPT ---------- */
+  .receipt{background:var(--cream);color:#1A1F2B;max-width:460px;margin:22px auto 0;border-radius:4px;padding:26px 26px 18px;font-family:var(--mono);font-size:12.5px;box-shadow:0 18px 50px rgba(0,0,0,.5);position:relative}
+  .receipt::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:12px;background:linear-gradient(45deg,var(--cream) 5px,transparent 0),linear-gradient(-45deg,var(--cream) 5px,transparent 0);background-size:12px 12px;background-repeat:repeat-x}
+  .receipt .rh{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #1A1F2B;padding-bottom:10px}
+  .receipt .rh b{font-family:var(--serif);font-size:20px;letter-spacing:1px}
+  .receipt .rh span{font-size:10.5px;color:#5A6172}
+  .rrow{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dotted #B9BFCB}
+  .rrow .k{color:#5A6172}
+  .rrow .v{font-weight:700}
+  .rrow .v.bad{color:#C03A2B}.rrow .v.ok{color:#2F7D4F}
+  .rverdict{margin-top:14px;text-align:center;font-family:var(--serif);font-weight:900;font-size:17px;letter-spacing:1px}
+  .rverdict span{display:inline-block;border:3px solid #2F7D4F;color:#2F7D4F;border-radius:8px;padding:3px 14px;transform:rotate(-3deg)}
+  .rfoot{margin-top:12px;font-size:10px;color:#5A6172;text-align:center}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--panel2);border:1px solid rgba(94,234,212,.5);color:var(--cyan);font-family:var(--mono);font-size:12px;padding:11px 18px;border-radius:10px;transition:transform .3s ease;z-index:99}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="mark">⬡</div>
+      <div><b>Lattice</b><small>HARVEST-NOW AUDIT · NO CUSTODY · EST. 2026</small></div>
+    </div>
+    <nav id="nav">
+      <button data-s="census" class="on">Census</button>
+      <button data-s="ledger">Ledger</button>
+      <button data-s="sweep">Sweep</button>
+      <button data-s="radar">Q-Radar</button>
+      <button data-s="scam">Scam Shield</button>
+      <button data-s="receipt">Receipt</button>
+    </nav>
+  </header>
+
+  <!-- ============ CENSUS ============ -->
+  <section class="screen show" id="s-census">
+    <div class="hero">
+      <h1>Everything you hold, <em>ranked</em>.<br>Not the end of the internet.</h1>
+      <p>The NSA said “move now” on Dec 2. Here's what that means for <b>you</b> — which of your keys are genuinely on fire, in what order, and how many minutes of work it takes. 90 seconds. No credentials.</p>
+      <div class="lattice" id="lattice">
+        <span class="lbl">YOUR EXPOSURE MESH — 🔴 RECOVERED-AFTER-QDAY · 🟠 HARVEST-NOW · 🟢 LOW · DIM = PQC-SAFE / FINE</span>
+      </div>
+      <div class="pledge">⬡ THE PLEDGE — We will never ask for a seed phrase, private key, or password. Addresses are public; we read the chain, we never hold it. Not here. Not ever.</div>
+    </div>
+    <div class="cols">
+      <div class="card">
+        <h3>The Census — 90 seconds</h3>
+        <div class="q"><label>What on-chain keys do you hold?</label>
+          <div class="optrow" id="q1">
+            <span class="opt" data-v="btc">BTC</span><span class="opt" data-v="eth">ETH</span>
+            <span class="opt" data-v="sol">SOL</span><span class="opt" data-v="none">None</span>
+          </div></div>
+        <div class="q"><label>Paste a <b>public</b> BTC address (optional)<small>read-only chain check — public data, nothing stored on you</small></label>
+          <input class="addr" id="btcAddr" placeholder="bc1q… or 1… or 3…" value="bc1q…9f2k (2019, reused ×6)"></div>
+        <div class="q"><label>Your seed / backup is stored as?</label>
+          <div class="optrow" id="q2">
+            <span class="opt" data-v="metal">Metal</span><span class="opt" data-v="paper">Paper</span>
+            <span class="opt" data-v="photo">📷 Photo</span><span class="opt" data-v="cloud">Cloud file</span>
+          </div></div>
+        <div class="q"><label>2FA today?</label>
+          <div class="optrow" id="q3">
+            <span class="opt" data-v="totp">TOTP app</span><span class="opt" data-v="fido">Security key</span>
+            <span class="opt" data-v="sms">SMS 😬</span>
+          </div></div>
+        <div class="q"><label>Old keys on internet-facing boxes?</label>
+          <div class="optrow" id="q4">
+            <span class="opt" data-v="gpg">GPG (pre-2020)</span><span class="opt" data-v="ssh">RSA SSH</span>
+            <span class="opt" data-v="tls">My domain TLS</span>
+          </div></div>
+        <button class="btn" id="runCensus" style="width:100%;margin-top:6px">⬡ Run Census</button>
+        <p style="color:var(--faint);font-family:var(--mono);font-size:10.5px;margin-top:10px">DEMO MODE — runs the sample ledger from the Dec 4, 2026 news cycle.</p>
+      </div>
+      <div class="card">
+        <h3>Why ranked, not scary</h3>
+        <p style="color:var(--dim);font-size:14px">Every blog this week is either “everything ECDSA is doomed” or “you're totally fine.” Both are flat. The truth is a <b style="color:var(--txt)">triage</b>:</p>
+        <div class="row" style="margin-top:14px"><div><span class="name">2019 BTC address, reused</span><span class="meta">Public key is <b>already on-chain</b> → a quantum ECDLP machine recovers it and spends</span></div><span class="stamp s-red">RECOVERED-AFTER-QDAY</span></div>
+        <div class="row" style="margin-top:10px"><div><span class="name">AES-256 encrypted backup</span><span class="meta">Grover leaves AES-256 at ~128-bit security. This is exactly why the standard is 256.</span></div><span class="stamp s-green">LOW — DO NOTHING</span></div>
+        <div class="row" style="margin-top:10px"><div><span class="name">TOTP 2FA secrets</span><span class="meta">Short-lived codes, no ciphertext to harvest. Annoying to lose, not harvest-now-recoverable.</span></div><span class="stamp s-green">LOW</span></div>
+        <div class="row" style="margin-top:10px"><div><span class="name">RSA-2048 SSH key, 2017</span><span class="meta">Encrypted traffic to your box is harvestable <b>today</b> and decryptable later</span></div><span class="stamp s-amber">HARVEST-NOW</span></div>
+        <p style="color:var(--dim);font-size:13.5px;margin-top:14px;border-top:1px dashed var(--line);padding-top:12px">Lattice ranks your actual ledger with the same precision — and the <b style="color:var(--green)">honest 🟢s</b> are the credibility.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LEDGER ============ -->
+  <section class="screen" id="s-ledger">
+    <div class="hero" style="padding-top:22px"><h1 style="font-size:clamp(24px,3.4vw,34px)">The Harvest Ledger</h1>
+    <p>Census complete in <b style="color:var(--cyan)">74 seconds</b> · 17 assets scanned · 0 keys entered</p></div>
+    <div class="headline">
+      <div class="stat crit"><div class="n" id="n-crit">4</div><div class="t">Recovered-after-qday</div></div>
+      <div class="stat warn"><div class="n">3</div><div class="t">Harvest-now</div></div>
+      <div class="stat ok"><div class="n">8</div><div class="t">Low / fine</div></div>
+      <div class="stat safe"><div class="n">2</div><div class="t">PQC-safe</div></div>
+    </div>
+    <div class="verdict"><div class="v">4 assets on fire. <em>41 minutes of work</em> between you and zero 🔴.</div>
+    <p>Do them in this order — the address you keep spending from burns first. You will not be asked for your seed phrase at any step. Not here, not ever.</p>
+    <div style="margin-top:14px"><button class="btn" onclick="go('sweep')">Start the Sweep →</button> <button class="btn ghost" onclick="go('radar')">Why the clock moved</button></div></div>
+    <div id="ledgerRows" style="margin-top:18px"></div>
+  </section>
+
+  <!-- ============ SWEEP ============ -->
+  <section class="screen" id="s-sweep">
+    <div class="hero" style="padding-top:22px"><h1 style="font-size:clamp(24px,3.4vw,34px)">Sweep #1 of 4 — the 2019 BTC address</h1>
+    <p>Test transfer first. Fresh address, never reused. Verify on-chain. 15 minutes.</p></div>
+    <div class="cols">
+      <div class="card">
+        <h3>The sequence</h3>
+        <div class="steps" id="steps"></div>
+        <div class="prog">PROGRESS — <b id="stepCount">0 / 6</b> VERIFIED</div>
+        <button class="btn" id="finishSweep" style="width:100%;margin-top:10px;opacity:.4" disabled>Stamp Sweep Receipt</button>
+      </div>
+      <div>
+        <div class="neverb">
+          <h4>⬡ Never — pinned, from this week's alerts</h4>
+          <ul>
+            <li><b>Never “move to a quantum-safe wallet.”</b> They don't exist in shipping wallets yet. Binance security (Dec 3): fake quantum-safe migrations are the active scam of the week.</li>
+            <li><b>Never paste a seed phrase</b> into any tool, including this one. The sweep is address-in, fresh-address-out.</li>
+            <li><b>Never click an “upgrade encryption” link</b> in a DM or email. Not from an exchange, not from a “security team.”</li>
+            <li><b>Never sweep everything in one giant transaction</b> the first time — $10 test transfer, verify, then the rest.</li>
+          </ul>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <h3>What this actually does / doesn't do</h3>
+          <p style="color:var(--dim);font-size:13.5px">A quantum machine breaks the <b style="color:var(--txt)">ECDSA signature</b> behind your old key — it can read the public key on every transaction you ever broadcast. A fresh, never-reused SegWit address doesn't publish its public key unless you spend from a reused output… and a sweep means <b style="color:var(--txt)">you stop using the old address</b>, so the exposed key is left holding $0. That's the whole trick. No new math required — just not leaving money at the exposed key.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RADAR ============ -->
+  <section class="screen" id="s-radar">
+    <div class="hero" style="padding-top:22px"><h1 style="font-size:clamp(24px,3.4vw,34px)">Q-Radar — the threat clock, curated</h1>
+    <p>Push only when one of <b>your</b> assets changes class. Never a daily digest. Never doomscroll bait.</p></div>
+    <div class="qindex">
+      <div class="gauge"><b>27</b></div>
+      <div class="txt"><b>Q-Index: 27 / 100 — “real, not imminent.”</b>
+      <p>Up +9 in 48h after the NSA directive. The independent cryptographer review says accelerate, don't abandon. Both the alarm and the calm are on the feed — that's the point.</p></div>
+    </div>
+    <div class="spine">
+      <div class="evt hot"><div class="d">DEC 3, 2026</div><div class="t">Cloudflare CEO vaguepost: “worse than breaking RSA-2048” — then deleted</div>
+      <div class="m">BTC &lt; $53K, −12% in 48h, ~$53B wiped. The question goes mainstream: “wait — what do <i>I</i> hold?” Q-Index 18 → 27. No class changes for the median ledger; sweep urgency +1 notch for all 🔴 assets.</div></div>
+      <div class="evt hot"><div class="d">DEC 2, 2026</div><div class="t">NSA/CISA/ONCD: immediate acceleration of PQC transition</div>
+      <div class="m">Trigger: AI companies privately disclosed discoveries affecting crypto in use (algorithms unnamed, no confirmed practical attacks). “Adversaries are already collecting encrypted information to decrypt once the capabilities become available.” Same joint statement: does <i>not</i> present an immediate and widespread threat.</div></div>
+      <div class="evt"><div class="d">DEC 4, 2026</div><div class="t">Crypto networks publish post-quantum security timelines</div>
+      <div class="m">BTC researchers' quantum-resistant signature proposal advancing; ETH/SOL/TON roadmaps published. Exchange security teams issue fake-migration scam warnings. Scam Shield queries up 14× — the help wave is being impersonated.</div></div>
+      <div class="evt"><div class="d">DEC 1, 2026</div><div class="t">Anthropic: theoretical weakness in two PQC standards</div>
+      <div class="m">No practical consequences for deployed systems. Independent review (CIRG): accelerate the transition, don't abandon it. Re-scored all ✅ PQC assets — unchanged, confidence noted.</div></div>
+      <div class="evt"><div class="d">DEC 3, 2026</div><div class="t">Behavior proof: Satoshi-era wallets sweep 200 BTC to SegWit</div>
+      <div class="m">One day after the directive. “The migration window is not unlimited, but it is not closed today.” This is the class of user Lattice exists for.</div></div>
+    </div>
+    <div class="quote2">
+      <div class="qt a">“Adversaries are already collecting encrypted information to decrypt once the capabilities become available.”<span class="src">NSA — DEC 2, 2026 DIRECTIVE</span></div>
+      <div class="qt b">“[These] advances do not present an immediate and widespread threat to that cryptography.”<span class="src">NSA / CISA / ONCD JOINT STATEMENT — DEC 2, 2026</span></div>
+    </div>
+    <p style="color:var(--faint);font-family:var(--mono);font-size:11px;margin-top:16px">HONESTY AS A UI ELEMENT — the alarm and the calm, both dated, side by side. You get the clock, not the mood.</p>
+  </section>
+
+  <!-- ============ SCAM ============ -->
+  <section class="screen" id="s-scam">
+    <div class="hero" style="padding-top:22px"><h1 style="font-size:clamp(24px,3.4vw,34px)">Scam Shield</h1>
+    <p>Fake “quantum-safe wallet migrations” are the active scam of the week (Binance + exchange alerts, Dec 3–4). Paste the message. Get a stamp, not a shrug.</p></div>
+    <div class="cols">
+      <div class="card">
+        <h3>Exhibit A</h3>
+        <textarea class="scambox" id="scamIn">URGENT: due to the new NSA post-quantum advisory your wallet must migrate to our Q-Safe bridge within 48 hours or lose access. Verify your seed phrase at qsafe-bridge.io/verify to receive your migration credit. This is official. Act now.</textarea>
+        <button class="btn warn" id="scanScam" style="width:100%;margin-top:10px">⬡ Run Scam Check</button>
+        <p style="color:var(--faint);font-family:var(--mono);font-size:10.5px;margin-top:10px">Checks: seed-phrase asks · deadline pressure · unsolicited channel · domain age (WHOIS) · link vs. known-good directory</p>
+      </div>
+      <div class="scamout" id="scamOut">
+        <div class="bigstamp" id="bigStamp">SCAM</div>
+        <div style="margin-top:34px;color:var(--dim);font-size:13.5px">Matched <b style="color:var(--txt)" id="tellCount">4/5</b> scam tells. Do not click. Do not reply. Report.</div>
+        <ul class="tells" id="tellList"></ul>
+        <div style="margin-top:12px"><button class="btn ghost" id="saveReport">Save to my ledger</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RECEIPT ============ -->
+  <section class="screen" id="s-receipt">
+    <div class="hero" style="padding-top:22px"><h1 style="font-size:clamp(24px,3.4vw,34px)">The Spouse-Proof Receipt</h1>
+    <p>What you show the skeptical spouse, the family meeting, and next December's you.</p></div>
+    <div class="receipt">
+      <div class="rh"><b>⬡ LATTICE</b><span>SWEEP RECEIPT #0001</span></div>
+      <div class="rrow"><span class="k">HOLDER</span><span class="v">Y. CHAVEZ (household · 2)</span></div>
+      <div class="rrow"><span class="k">DATE</span><span class="v">2026-12-05 · 09:41 EST</span></div>
+      <div class="rrow"><span class="k">CENSUS</span><span class="v">17 assets · 74 sec · 0 keys entered</span></div>
+      <div class="rrow"><span class="k">FOUND</span><span class="v bad">4 recovered-after-qday · 3 harvest-now</span></div>
+      <div class="rrow"><span class="k">SWEEP #1</span><span class="v ok">0.4 BTC (2019) → fresh addr · verified on-chain ✓</span></div>
+      <div class="rrow"><span class="k">OLD ADDRESS</span><span class="v ok">drained · balance $0.00</span></div>
+      <div class="rrow"><span class="k">TEST TRANSFER</span><span class="v ok">$10 → verified before full sweep ✓</span></div>
+      <div class="rrow"><span class="k">KEYS ENTERED</span><span class="v ok">0 — not seed, not password, ever</span></div>
+      <div class="rrow"><span class="k">REMAINING</span><span class="v bad">3 🔴 · ~26 min est.</span></div>
+      <div class="rverdict"><span>NO CUSTODY · VERIFIED</span></div>
+      <div class="rfoot">lattice.app/r/7f2k-9d · share code 4821 · next re-score: on Q-Radar class change or Jan 5, 2027</div>
+    </div>
+    <p style="text-align:center;margin-top:34px"><button class="btn" id="copyReceipt">Copy share link</button> <button class="btn ghost" onclick="go('sweep')">Back to sweeps</button></p>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- nav ----------
+const screens=['census','ledger','sweep','radar','scam','receipt'];
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('show'));
+  document.getElementById(id).classList.add('show');
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===id.replace('s-','')));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go('s-'+b.dataset.s));
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600);}
+
+// ---------- census lattice nodes ----------
+(function(){
+  const l=document.getElementById('lattice');
+  const pos=[[8,30],[16,70],[24,25],[32,60],[40,35],[48,75],[56,20],[64,55],[72,30],[80,68],[88,40],[14,85],[38,88],[62,85],[85,82]];
+  pos.forEach(([x,y],i)=>{
+    const n=document.createElement('span');
+    n.className='node n-dim';n.style.left=x+'%';n.style.top=y+'%';
+    l.appendChild(n);
+  });
+  // sample exposure
+  [0,4,9].forEach(i=>l.children[i].classList.replace('n-dim','n-red'));
+  [2,6].forEach(i=>l.children[i].classList.replace('n-dim','n-amber'));
+  [3,10].forEach(i=>l.children[i].classList.replace('n-dim','n-green'));
+})();
+// opt toggles
+document.querySelectorAll('.optrow').forEach(r=>r.addEventListener('click',e=>{
+  if(!e.target.classList.contains('opt'))return;
+  e.target.classList.toggle('on');
+}));
+document.getElementById('runCensus').onclick=()=>{go('s-ledger');toast('⬡ Census complete — 17 assets · 74 seconds · 0 keys entered');};
+
+// ---------- ledger rows ----------
+const rows=[
+ {n:'Bitcoin address (2019)',c:'bc1q…9f2k · reused ×6 · 0.4 BTC',cls:'RECOVERED-AFTER-QDAY',st:'s-red',bar:'w-100',pct:100,fix:'15-min sweep',note:'Public key already on-chain. A quantum ECDLP machine recovers the key and spends. <b>Sweep to a fresh address — 15 min.</b>'},
+ {n:'ETH private key (2017)',c:'0x7aB3…E91 · 1.8 ETH · 12-phrase paper backup',cls:'RECOVERED-AFTER-QDAY',st:'s-red',bar:'w-100',pct:100,fix:'20-min rekey',note:'Key is exposed in every signed transaction. Fresh wallet → sweep → verify on explorer → retire old key. <b>20 min.</b>'},
+ {n:'GPG key (2019, keyservers)',c:'4096R · signed 61 releases · published 7 yrs',cls:'RECOVERED-AFTER-QDAY',st:'s-red',bar:'w-90',pct:90,fix:'45-min rekey',note:'Re-issue → update servers and dependents → <b>then</b> revoke. Revoke order matters.'},
+ {n:'SSH key (2017, RSA-2048)',c:'github + 2 boxes · internet-facing since 2017',cls:'RECOVERED-AFTER-QDAY',st:'s-red',bar:'w-85',pct:85,fix:'30-min rekey',note:'Encrypted traffic is harvestable today. Ed25519 reissue + authorized_keys swap.'},
+ {n:'Domain TLS (yojahny.dev)',c:'RSA cert · renews quarterly',cls:'HARVEST-NOW',st:'s-amber',bar:'a w-60',pct:60,fix:'5-min rekey',note:'Let\u2019s Encrypt rotation is free. One command, and the harvestable surface closes.'},
+ {n:'TOTP — 14 accounts',c:'Authenticator app, phone',cls:'LOW',st:'s-green',bar:'g w-25',pct:25,fix:'do nothing',note:'Short-lived codes, no ciphertext to harvest. Move to FIDO2 when keys support it — not urgent.'},
+ {n:'AES-256 encrypted backup',c:'Time Machine → external, 2 TB',cls:'LOW — DO NOTHING',st:'s-green',bar:'g w-20',pct:20,fix:'do nothing',note:'Grover leaves AES-256 at ~128-bit security. This is the whole point of 256. <b>You are fine.</b>'},
+ {n:'ML-KEM session keys (VPN)',c:'PQC-capable client since 2025',cls:'PQC-SAFE',st:'s-cyan',bar:'c w-15',pct:15,fix:'—',note:'Already on the lattice side of the line. Nothing to do.'},
+];
+const lr=document.getElementById('ledgerRows');
+rows.forEach((r,i)=>{
+  const d=document.createElement('div');d.className='row';
+  d.innerHTML=`<div><span class="name">${i+1}. ${r.n}</span><code>${r.c}</code>
+    <div class="meta">HARVEST WINDOW ${r.pct>=80?'DECADES · '+ (r.bar.includes('a')?'':'value: your net worth') : r.pct>=50?'YOURS IF TRAFFIC IS COLLECTED':'HOURS-DAYS / NONE'}</div>
+    <div class="hbar ${r.bar.split(' ')[0]}"><i style="width:${r.pct}%"></i></div>
+    <div class="note">${r.note}</div></div>
+    <div class="right"><span class="stamp ${r.st}">${r.cls}</span><span class="fix">FIX: ${r.fix.toUpperCase()}</span>
+    ${r.st==='s-red'?'<button class="btn act" onclick="go(\'sweep\');toast(\'Sweep '+(i+1)+' of 4 — '+Math.round(41-6*(i-1))+' min est.\')">Sweep →</button>':''}</div>`;
+  lr.appendChild(d);
+});
+
+// ---------- sweep steps ----------
+const steps=[
+ ['Test transfer first','Send <code>$10</code> from the 2019 address to the fresh address. Small, reversible, proves the path.'],
+ ['Verify on the explorer','Watch the test land. Confirm the <b>fresh address is never-reused SegWit</b> (bc1…). If it\u2019s not, generate a new one.'],
+ ['Sweep the balance','Move the remaining 0.39 BTC in one transaction. No “quantum-safe bridge.” No middleman. Old address → new address, directly.'],
+ ['Verify the old address is $0.00','On-chain check: <code>balance = 0</code>. The exposed key now holds nothing worth exposing. That\u2019s the win.'],
+ ['Retire the old address everywhere','Not a card? Not an exchange withdrawal default? Kill the habit. The address is now radioactive decor.'],
+ ['Tax-lot note','Same chain, same coins — but <b>written down</b> with timestamps. Your accountant will thank you in April.'],
+];
+const sd=document.getElementById('steps');let done=0;
+steps.forEach((s,i)=>{
+  const d=document.createElement('div');d.className='step';
+  d.innerHTML=`<div class="tick" data-i="${i}">${i+1}</div><div class="body"><b>${s[0]}</b><p>${s[1]}</p></div>`;
+  sd.appendChild(d);
+});
+sd.addEventListener('click',e=>{
+  const t=e.target.closest('.tick');if(!t)return;
+  t.classList.toggle('done');
+  done=[...document.querySelectorAll('.tick.done')].length;
+  document.getElementById('stepCount').textContent=done+' / 6';
+  const b=document.getElementById('finishSweep');
+  if(done===6){b.disabled=false;b.style.opacity=1;toast('All 6 steps verified — stamp it.')}
+  else if(t.classList.contains('done'))toast('✓ Step verified');
+});
+document.getElementById('finishSweep').onclick=()=>{go('s-receipt');toast('⬡ Sweep Receipt stamped — 0.4 BTC moved, 0 keys entered');};
+
+// ---------- scam shield ----------
+const tells=[
+ ['Asks for a <b>seed phrase</b>','“Verify your seed phrase” — 100% tell. No legitimate service ever needs it. Not an exchange. Not an “upgrade team.”'],
+ ['Deadline pressure','“within 48 hours or lose access” — fear is the product. Real migrations have no deadline and no threat.'],
+ ['Unsolicited channel','DM / cold email during a news spike = classic. Quantum migration help, when it exists, is a tool you open — never one that finds you.'],
+ ['Domain age: 6 days','qsafe-bridge.io registered Dec 28, 2025… no — registered <b>Dec 2, 2026</b>, two days before the NSA directive. WHOIS says it all.'],
+ ['Not in the known-good directory','Zero official exchange or chain-forum link to this service. Binance\u2019s own Dec 3 alert names exactly this pattern.'],
+];
+document.getElementById('scanScam').onclick=()=>{
+  const o=document.getElementById('scamOut');o.classList.add('show');
+  const ul=document.getElementById('tellList');ul.innerHTML='';
+  tells.forEach(t=>{const li=document.createElement('li');li.innerHTML=`<b>✕</b> ${t[0]} — ${t[1]}`;ul.appendChild(li);});
+  document.getElementById('tellCount').textContent='5/5';
+  o.scrollIntoView({behavior:'smooth',block:'nearest'});
+  toast('⬡ Verdict: SCAM — do not click, do not reply');
+};
+document.getElementById('saveReport').onclick=()=>toast('Report saved to your ledger — shareable proof for the family group chat');
+document.getElementById('copyReceipt').onclick=()=>toast('Copied — lattice.app/r/7f2k-9d');
+</script>
+</body>
+</html>
