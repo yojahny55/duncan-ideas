@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BragFile — The Living Brag Document</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#101418; --panel:#1A2027; --panel2:#212a33; --line:#2c3641;
+    --green:#3FB950; --amber:#FFB454; --blue:#5CC8FF; --cream:#F4EEE2; --red:#E5484D;
+    --txt:#E8EDF2; --dim:#9AA7B4; --faint:#66757f;
+    --mono:'JetBrains Mono',monospace; --serif:'Fraunces',serif; --sans:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--ink);color:var(--txt);font-family:var(--sans);font-size:15px;line-height:1.55;
+    background-image:radial-gradient(1200px 500px at 70% -10%,rgba(92,200,255,.05),transparent),radial-gradient(900px 400px at 10% 110%,rgba(63,185,80,.04),transparent);}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px 80px}
+  /* ---------- top ---------- */
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 0 14px;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand .mark{width:34px;height:34px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;font-size:18px}
+  .brand b{font-family:var(--serif);font-weight:900;font-size:19px;letter-spacing:.2px}
+  .brand small{color:var(--faint);font-family:var(--mono);font-size:10.5px;display:block;margin-top:-2px}
+  nav{display:flex;gap:4px}
+  nav button{background:none;border:1px solid transparent;color:var(--dim);font-family:var(--mono);font-size:11.5px;letter-spacing:.4px;
+    padding:7px 12px;border-radius:8px;cursor:pointer;text-transform:uppercase}
+  nav button:hover{color:var(--txt);background:var(--panel)}
+  nav button.on{color:var(--green);border-color:rgba(63,185,80,.4);background:rgba(63,185,80,.07)}
+  .strip{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;
+    display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  .strip .verdict{font-family:var(--serif);font-weight:900;font-size:17px}
+  .strip .verdict em{color:var(--amber);font-style:normal}
+  .strip .days{font-family:var(--mono);font-size:12px;color:var(--amber);border:1px solid rgba(255,180,84,.45);
+    background:rgba(255,180,84,.08);padding:6px 10px;border-radius:8px;white-space:nowrap}
+  .strip .stat{font-family:var(--mono);font-size:11.5px;color:var(--dim)}
+  .strip .stat b{color:var(--txt)}
+  /* ---------- layout ---------- */
+  .cols{display:grid;grid-template-columns:340px 1fr;gap:18px;margin-top:18px}
+  @media(max-width:860px){.cols{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .card h3{font-family:var(--mono);font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--faint);margin-bottom:12px}
+  /* ---------- capture ---------- */
+  .cap input{width:100%;background:var(--ink);border:1px solid var(--line);border-radius:10px;color:var(--txt);
+    font-family:var(--sans);font-size:14px;padding:11px 12px;outline:none}
+  .cap input:focus{border-color:var(--green)}
+  .cap .row{display:flex;gap:8px;margin-top:8px}
+  .cap .tagbtn{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--dim);border-radius:8px;
+    font-family:var(--mono);font-size:10.5px;padding:6px 0;cursor:pointer;text-align:center}
+  .cap .tagbtn.sel{color:var(--blue);border-color:rgba(92,200,255,.5);background:rgba(92,200,255,.08)}
+  .cap .go{width:100%;margin-top:10px;background:var(--green);color:#06210c;border:none;border-radius:10px;
+    font-family:var(--mono);font-weight:700;font-size:12.5px;letter-spacing:.8px;padding:11px 0;cursor:pointer;text-transform:uppercase}
+  .cap .go:hover{filter:brightness(1.08)}
+  .hint{margin-top:10px;font-size:12px;color:var(--faint)}
+  .hint code{font-family:var(--mono);color:var(--dim);font-size:11px}
+  /* ---------- win cards ---------- */
+  .win{position:relative;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--amber);
+    border-radius:10px;padding:12px 14px;margin-bottom:10px;transition:transform .15s}
+  .win:hover{transform:translateX(2px)}
+  .win.polished{border-left-color:var(--green)}
+  .win .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .win .date{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+  .win .status{font-family:var(--mono);font-size:9.5px;letter-spacing:1px;padding:3px 8px;border-radius:20px}
+  .status.raw{color:var(--amber);background:rgba(255,180,84,.1);border:1px solid rgba(255,180,84,.35)}
+  .status.polished{color:var(--green);background:rgba(63,185,80,.1);border:1px solid rgba(63,185,80,.35)}
+  .win h4{font-size:14px;font-weight:600;margin:7px 0 5px}
+  .win p{font-size:12.5px;color:var(--dim)}
+  .win .metric{margin-top:8px;font-family:var(--mono);font-size:11px;color:var(--blue)}
+  .win .metric .q{color:var(--amber)}
+  .win .foot{display:flex;gap:6px;margin-top:9px}
+  .win .foot button{background:none;border:1px solid var(--line);color:var(--dim);font-family:var(--mono);font-size:10px;
+    padding:4px 9px;border-radius:7px;cursor:pointer;letter-spacing:.5px}
+  .win .foot button:hover{color:var(--txt);border-color:var(--dim)}
+  .stamp{position:absolute;top:10px;right:52px;font-family:var(--serif);font-weight:900;font-size:10px;letter-spacing:2px;
+    color:var(--red);border:2px solid var(--red);padding:2px 7px;border-radius:4px;transform:rotate(-8deg);opacity:.9}
+  /* ---------- coverage map ---------- */
+  .slot{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;
+    margin-bottom:9px;background:var(--panel2)}
+  .slot .n{font-family:var(--mono);font-size:15px;font-weight:700;width:34px;height:34px;border-radius:8px;
+    display:grid;place-items:center;flex:none}
+  .slot.full .n{background:rgba(63,185,80,.12);color:var(--green);border:1px solid rgba(63,185,80,.4)}
+  .slot.gap .n{background:rgba(255,180,84,.1);color:var(--amber);border:1px dashed rgba(255,180,84,.55)}
+  .slot .lbl b{display:block;font-size:13.5px;font-weight:600}
+  .slot .lbl span{font-size:11.5px;color:var(--faint)}
+  .slot .badge{margin-left:auto;font-family:var(--mono);font-size:10px;letter-spacing:1px;padding:4px 9px;border-radius:20px;white-space:nowrap}
+  .slot.full .badge{color:var(--green);background:rgba(63,185,80,.09);border:1px solid rgba(63,185,80,.35)}
+  .slot.gap .badge{color:var(--amber);background:rgba(255,180,84,.09);border:1px dashed rgba(255,180,84,.5)}
+  .mapbar{height:8px;background:var(--ink);border-radius:20px;overflow:hidden;margin:4px 0 16px;border:1px solid var(--line)}
+  .mapbar i{display:block;height:100%;width:75%;background:linear-gradient(90deg,var(--green),#63d474)}
+  /* ---------- generation ---------- */
+  .genhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+  .genhead h2{font-family:var(--serif);font-weight:900;font-size:24px}
+  .genhead .sub{color:var(--dim);font-size:13px}
+  .dial{display:flex;gap:6px;align-items:center;background:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px}
+  .dial span{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.6px;padding:0 4px}
+  .dial button{background:none;border:1px solid transparent;color:var(--dim);font-family:var(--mono);font-size:10.5px;
+    padding:5px 10px;border-radius:7px;cursor:pointer}
+  .dial button.sel{color:var(--blue);border-color:rgba(92,200,255,.5);background:rgba(92,200,255,.08)}
+  .bigbtn{width:100%;margin-top:14px;background:var(--blue);color:#04212e;border:none;border-radius:12px;
+    font-family:var(--serif);font-weight:900;font-size:15px;letter-spacing:.4px;padding:15px 0;cursor:pointer}
+  .bigbtn:hover{filter:brightness(1.08)}
+  /* vague meter */
+  .vaguebox{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--ink)}
+  .vaguebox .vb{position:relative;font-family:var(--mono);font-size:12.5px;padding:10px 12px;border-radius:8px;border:1px solid var(--line)}
+  .vaguebox .vb.bad{color:var(--dim)}
+  .vaguebox .vb.good{color:var(--txt);border-color:rgba(63,185,80,.4);background:rgba(63,185,80,.05)}
+  .vaguebox .vstamp{position:absolute;top:-9px;right:12px;font-family:var(--serif);font-weight:900;font-size:9.5px;letter-spacing:2px;
+    padding:2px 8px;border-radius:4px;transform:rotate(-6deg)}
+  .vstamp.bad{color:var(--red);border:2px solid var(--red);background:var(--ink)}
+  .vstamp.good{color:var(--green);border:2px solid var(--green);background:var(--ink)}
+  .vaguebox .arrow{text-align:center;color:var(--faint);font-size:14px;margin:6px 0}
+  .vaguebox .note{font-size:11.5px;color:var(--faint);margin-top:9px}
+  .vaguebox .note b{color:var(--blue);font-family:var(--mono);font-weight:600}
+  /* ---------- one-pager (paper) ---------- */
+  .paper{background:var(--cream);color:#1d232c;border-radius:6px;padding:26px 28px;margin-top:16px;
+    box-shadow:0 18px 50px rgba(0,0,0,.45);position:relative}
+  .paper::before{content:"";position:absolute;inset:8px;border:1px solid rgba(29,35,44,.18);border-radius:3px;pointer-events:none}
+  .paper .ph{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #1d232c;padding-bottom:10px;margin-bottom:14px}
+  .paper h2{font-family:var(--serif);font-weight:900;font-size:21px;letter-spacing:.2px}
+  .paper .ph span{font-family:var(--mono);font-size:11px;color:#5a6572}
+  .story{margin-bottom:14px}
+  .story .s-head{display:flex;justify-content:space-between;gap:10px}
+  .story b{font-size:13.5px}
+  .story .num{font-family:var(--mono);font-size:12px;font-weight:700;color:#1e7a34;white-space:nowrap}
+  .story p{font-size:12.5px;color:#454f5b;margin-top:3px}
+  .story .ba{font-family:var(--mono);font-size:11px;color:#5a6572;margin-top:5px}
+  .story .ba b{color:#1d232c}
+  .paper .ask{margin-top:6px;padding:12px 14px;background:rgba(29,35,44,.05);border-left:3px solid #1d232c;font-size:12.5px;color:#333c47}
+  .paper .ask b{font-family:var(--mono);font-size:11px;letter-spacing:1px;display:block;color:#1d232c;margin-bottom:4px}
+  /* ---------- receipt ---------- */
+  .receipt{max-width:400px;margin:26px auto 0;background:var(--cream);color:#20262e;padding:22px 22px 30px;
+    font-family:var(--mono);font-size:12px;position:relative;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+  .receipt::after{content:"";position:absolute;left:0;right:0;bottom:-12px;height:14px;
+    background:linear-gradient(-45deg,transparent 8px,var(--cream) 0) 0 0/16px 14px repeat-x,
+               linear-gradient(45deg,transparent 8px,var(--cream) 0) 8px 0/16px 14px repeat-x}
+  .receipt .r-h{font-family:var(--serif);font-weight:900;font-size:15px;letter-spacing:1px;text-align:center;border-bottom:1px dashed #999;padding-bottom:10px;margin-bottom:10px}
+  .receipt .r-row{display:flex;justify-content:space-between;padding:3px 0}
+  .receipt .r-row span:last-child{font-weight:700}
+  .receipt .r-big{margin-top:12px;padding-top:10px;border-top:1px dashed #999;font-size:12.5px;font-weight:700;
+    display:flex;justify-content:space-between;align-items:center}
+  .receipt .ok{color:#1e7a34;font-weight:700}
+  .receipt .r-stamp{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);
+    font-family:var(--serif);font-weight:900;font-size:26px;letter-spacing:4px;color:#1e7a34;
+    border:4px solid #1e7a34;border-radius:8px;padding:6px 18px;opacity:.85}
+  .receipt .r-foot{margin-top:14px;text-align:center;font-size:10px;color:#7a828c}
+  /* ---------- index ---------- */
+  .idx{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:14px}
+  .idx .cell{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .idx .cell .big{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--txt)}
+  .idx .cell .big small{font-size:12px;color:var(--dim)}
+  .idx .cell .lbl{font-size:11.5px;color:var(--faint);margin-top:3px}
+  .idx .cell .n{font-family:var(--mono);font-size:10px;color:var(--faint);margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+  .barrow{margin-top:6px;display:flex;align-items:center;gap:8px}
+  .barrow .bar{flex:1;height:7px;background:var(--ink);border-radius:20px;overflow:hidden;border:1px solid var(--line)}
+  .barrow .bar i{display:block;height:100%;background:var(--blue)}
+  .barrow span{font-family:var(--mono);font-size:10px;color:var(--dim);width:38px;text-align:right}
+  .foot-note{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);font-family:var(--mono);font-size:11px;color:var(--faint)}
+  .view{display:none}.view.on{display:block}
+  .fade{animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;
+    background:var(--panel2);border:1px solid rgba(63,185,80,.5);color:var(--txt);font-family:var(--mono);font-size:12px;
+    padding:11px 18px;border-radius:10px;transition:all .25s;z-index:50}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast b{color:var(--green)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="mark">🗂️</div>
+      <div><b>BragFile</b><small>THE LIVING BRAG DOCUMENT</small></div>
+    </div>
+    <nav>
+      <button class="on" data-v="file">File</button>
+      <button data-v="coverage">Coverage</button>
+      <button data-v="gen">Generate</button>
+      <button data-v="index">Index</button>
+    </nav>
+  </header>
+
+  <div class="strip">
+    <div class="verdict">Cycle: H2 2026 self-review <em>— 23 days left</em></div>
+    <div class="stat">14 wins · <b>9 polished</b> · 3 gaps · portfolio <b>3 jobs, 4.2 yrs</b></div>
+    <div class="days">D-23 → D-1 nudges ON</div>
+  </div>
+
+  <!-- ============ FILE ============ -->
+  <div class="view on" id="v-file">
+    <div class="cols">
+      <div class="card cap">
+        <h3>Log a win — 10 seconds</h3>
+        <input id="capIn" placeholder="killed the checkout bug everyone was afraid of…" value="">
+        <div class="row">
+          <div class="tagbtn" data-t="revenue">💰 REV</div>
+          <div class="tagbtn" data-t="ship">🚀 SHIP</div>
+          <div class="tagbtn" data-t="hero">🛟 HERO</div>
+          <div class="tagbtn sel" data-t="infra">⚙️ INFRA</div>
+        </div>
+        <button class="go" id="capGo">Log it</button>
+        <div class="hint">Or: forward the email where someone said <code>thanks</code> to <b>file@bragfile.app</b> — we'll turn it into a card.</div>
+      </div>
+
+      <div class="card">
+        <h3>The file — 2026 wins <span id="fileCount" style="color:var(--faint)"></span></h3>
+        <div id="wins"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ COVERAGE ============ -->
+  <div class="view" id="v-coverage">
+    <div class="card">
+      <h3>Coverage map — mapped against your company's 6-point rubric (from screenshot, Nov 30)</h3>
+      <div class="mapbar"><i></i></div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--dim);margin-bottom:14px">4 of 6 competencies covered · <span style="color:var(--amber)">2 gaps — 23 days left in cycle</span></div>
+
+      <div class="slot full"><div class="n">6</div><div class="lbl"><b>Owns outcomes</b><span>“Delivers business results, not just tasks”</span></div><div class="badge">COVERED</div></div>
+      <div class="slot full"><div class="n">5</div><div class="lbl"><b>Technical depth</b><span>“Solves problems others escalate away”</span></div><div class="badge">COVERED</div></div>
+      <div class="slot full"><div class="n">4</div><div class="lbl"><b>Ship velocity</b><span>“Moves work from idea to production”</span></div><div class="badge">COVERED</div></div>
+      <div class="slot full"><div class="n">3</div><div class="lbl"><b>Influence</b><span>“Persuades without authority”</span></div><div class="badge">COVERED</div></div>
+      <div class="slot gap"><div class="n">0</div><div class="lbl"><b>Mentorship</b><span>“Grows people around them”</span></div><div class="badge">GAP · 23d left</div></div>
+      <div class="slot gap"><div class="n">0</div><div class="lbl"><b>Scope expansion</b><span>“Takes on work outside the brief”</span></div><div class="badge">GAP · 23d left</div></div>
+
+      <div style="margin-top:16px;background:var(--ink);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:13px">
+        <span style="font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--amber);display:block;margin-bottom:6px">RADAR SUGGESTS</span>
+        One 30-min design review with a junior this week closes <b>mentorship</b> — log it as a win in 10 seconds.<br>
+        The Q1 checkout rework you volunteered for closes <b>scope expansion</b> — it's already in the file, tagged, just needs one metric.
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ GENERATE ============ -->
+  <div class="view" id="v-gen">
+    <div class="card">
+      <div class="genhead">
+        <div>
+          <h2>The case, not the excuses</h2>
+          <div class="sub">14 wins → self-eval answers (6/6 rubric) + promotion one-pager + raise script. Every claim traceable to a card. No hallucinated confidence.</div>
+        </div>
+        <div class="dial">
+          <span>VOICE</span>
+          <button>HUMBLE</button>
+          <button class="sel">ASSERTIVE</button>
+          <button>EXEC</button>
+        </div>
+      </div>
+      <button class="bigbtn" id="genBtn">Generate review kit →</button>
+
+      <div class="vaguebox">
+        <div style="font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--faint);margin-bottom:10px">VAGUE METER — EVERY SENTENCE RUNS THE CONCRETE TEST</div>
+        <div class="vb bad">"I worked really hard on the checkout launch this year." <span class="vstamp bad">VAGUE</span></div>
+        <div class="arrow">↓</div>
+        <div class="vb good">"Redesigned checkout retry logic; failed-payment rate went 4.1% → 1.9% in Q4; unblocked 3 releases my manager was carrying." <span class="vstamp good">CONCRETE ✓</span></div>
+        <div class="note">Numbers pulled from win cards #7 and #12 in your file. The credibility study is unambiguous: <b>the same claim, concrete, reads as true</b>.</div>
+      </div>
+
+      <div class="paper" id="paper" style="display:none">
+        <div class="ph"><h2>Promotion One-Pager</h2><span>STAFF ENGINEER CASE · H2 2026 · 12 WIN CARDS CITED</span></div>
+        <div class="story">
+          <div class="s-head"><b>1. Checkout reliability program</b><span class="num">4.1% → 1.9%</span></div>
+          <p>Owned the failed-payment problem end to end: retry logic, idempotency keys, carrier fallbacks.</p>
+          <div class="ba">BEFORE <b>4.1% failed payments, 2 eng FTE firefighting</b> · AFTER <b>1.9%, self-serve, 3 releases unblocked</b></div>
+        </div>
+        <div class="story">
+          <div class="s-head"><b>2. Payments platform extraction</b><span class="num">9w → 3w</span></div>
+          <p>Separated payments from the monolith; new integrations now land in days.</p>
+          <div class="ba">BEFORE <b>9-week integration cycle, deploy coupling</b> · AFTER <b>3-week cycle, independent deploys since Sep</b></div>
+        </div>
+        <div class="story">
+          <div class="s-head"><b>3. Incident command, Black Friday freeze</b><span class="num">$0 lost</span></div>
+          <p>Ran the war room on the worst traffic day of the year; led the rollback call at 14:41 ET.</p>
+          <div class="ba">BEFORE <b>cascade at 14:12, ~9 min to detect</b> · AFTER <b>full rollback 22 min, zero revenue impact, postmortem shipped</b></div>
+        </div>
+        <div class="ask">
+          <b>THE ASK</b>
+          Case for promotion to Staff. 14 wins on file, 6/6 rubric competencies covered, 3 stories with before/after/number. Request: Staff track effective H1 2027 + market adjustment.
+        </div>
+      </div>
+
+      <div class="receipt" id="receipt" style="display:none">
+        <div class="r-h">BRAGFILE · REVIEW KIT</div>
+        <div class="r-row"><span>WINS IN FILE</span><span>14</span></div>
+        <div class="r-row"><span>POLISHED</span><span>9</span></div>
+        <div class="r-row"><span>RUBRIC COVERED</span><span>6 / 6</span></div>
+        <div class="r-row"><span>GAPS CLOSED THIS CYCLE</span><span>3</span></div>
+        <div class="r-row"><span>VAGUE → CONCRETE REWRITES</span><span>7</span></div>
+        <div class="r-row"><span>TIME TO ASSEMBLE</span><span>12 MIN</span></div>
+        <div class="r-big"><span>VERDICT</span><span class="ok">CASE BUILT ✓</span></div>
+        <div class="r-stamp">SUBMITTED</div>
+        <div class="r-foot">H2 2026 · VOICE: ASSERTIVE · 2026-12-03 · your file follows you — always</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ INDEX ============ -->
+  <div class="view" id="v-index">
+    <div class="card">
+      <h3>The Brag Index — what career files actually look like (anonymized, opt-in)</h3>
+      <div class="idx">
+        <div class="cell"><div class="big">2.3<small>/mo</small></div><div class="lbl">median wins logged by senior ICs</div><div class="n">n=4,108 files · pending-n seed honest</div></div>
+        <div class="cell"><div class="big">740<small>w</small></div><div class="lbl">median self-evaluation length that cites a number</div><div class="n">vs 1,120w in vague self-evals</div></div>
+        <div class="cell"><div class="big">3<small>of 3</small></div><div class="lbl">promo one-pagers cite a number in every story</div><div class="n">0/3 in rejected cases</div></div>
+        <div class="cell"><div class="big">D-23</div><div class="lbl">median cycle day when gap coverage starts</div><div class="n">files that start at D-14: −41% coverage</div></div>
+      </div>
+      <div style="margin-top:18px">
+        <div style="font-family:var(--mono);font-size:10.5px;color:var(--faint);margin-bottom:8px">WINS LOGGED PER CYCLE BY ROLE (SEED — PUBLIC CORPUS, PENDING-N)</div>
+        <div class="barrow"><span style="width:110px;text-align:left;font-family:var(--sans);font-size:12px;color:var(--dim)">Staff+</span><div class="bar"><i style="width:92%"></i></div><span>9.2</span></div>
+        <div class="barrow"><span style="width:110px;text-align:left;font-family:var(--sans);font-size:12px;color:var(--dim)">Senior IC</span><div class="bar"><i style="width:74%"></i></div><span>7.4</span></div>
+        <div class="barrow"><span style="width:110px;text-align:left;font-family:var(--sans);font-size:12px;color:var(--dim)">Mid IC</span><div class="bar"><i style="width:52%"></i></div><span>5.2</span></div>
+        <div class="barrow"><span style="width:110px;text-align:left;font-family:var(--sans);font-size:12px;color:var(--dim)">First year</span><div class="bar"><i style="width:34%"></i></div><span>3.4</span></div>
+      </div>
+      <div style="margin-top:16px;font-size:12px;color:var(--faint)">Weekly SSG pages own: “self evaluation examples [role]” · “promotion one-pager template” · “brag document template” — the shelf currently held by HRIS vendor SEO, no product behind it.</div>
+    </div>
+  </div>
+
+  <div class="foot-note">BRAGFILE · PROTOTYPE · HRIS TOOLS ARE THE COMPANY'S RECORD — THIS ONE FOLLOWS YOU FOREVER · FREE 25 WINS · PRO $4/MO · CYCLE PASS $9.99</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const wins=[
+  {d:"2026-11-24",t:"hero",h:"Black Friday freeze — ran incident command",p:"Led the war room through the worst traffic day of the year. Rollback call at 14:41 ET; full recovery in 22 min, zero revenue impact.",m:"$0 lost · 22 min to full rollback",s:"polished"},
+  {d:"2026-11-02",t:"revenue",h:"Checkout retry rework shipped",p:"Idempotency keys + carrier fallbacks landed ahead of holiday peak.",m:"failed payments 4.1% → 1.9% (Q4)",s:"polished"},
+  {d:"2026-10-11",t:"infra",h:"Payments service extracted from monolith",p:"Independent deploys since Sep; new integrations land in days.",m:"integration cycle 9w → 3w",s:"polished"},
+  {d:"2026-09-18",t:"influence",h:"Killed the 'wait for platform team' dependency",p:"Wrote the RFC, got it adopted by 3 teams, built the reference integration.",m:"3 teams · 0 escalations since",s:"polished"},
+  {d:"2026-08-30",t:"ship",h:"Shipped the merchant dashboard rebuild",p:"Led the front-end rework with two contractors.",m:"page load 4.8s → 1.2s",s:"raw",vague:true},
+];
+const tagEm={revenue:"💰",ship:"🚀",hero:"🛟",ment:"🧭",infra:"⚙️",infl:"🗣️"};
+let curTag="infra";
+const winsEl=document.getElementById("wins");
+function renderWins(){
+  winsEl.innerHTML=wins.map((w,i)=>`
+    <div class="win ${w.s==='polished'?'polished':''} fade">
+      ${w.vague?'<span class="stamp">VAGUE</span>':''}
+      <div class="top"><span class="date">${w.d} · ${w.t.toUpperCase()}</span>
+      <span class="status ${w.s}">${w.s.toUpperCase()}</span></div>
+      <h4>${tagEm[w.t]||"⭐"} ${w.h}</h4>
+      <p>${w.p}</p>
+      <div class="metric">${w.m?w.m:'<span class="q">? what number did this move?</span>'}</div>
+      <div class="foot"><button onclick="polish(${i})">POLISH →</button><button onclick="toast('Win card exported — <b>Markdown + PDF</b> — the file is yours.')">EXPORT</button></div>
+    </div>`).join("");
+  document.getElementById("fileCount").textContent="· "+wins.length+" in 2026 · 11 more across 2 prior jobs";
+}
+function polish(i){const w=wins[i];if(w.s!=='polished'){w.s='polished';w.vague=false;renderWins();toast("Card #"+(wins.length-i)+" polished — <b>CONCRETE ✓</b>");}}
+document.querySelectorAll(".tagbtn").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tagbtn").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");curTag=b.dataset.t;});
+document.getElementById("capGo").onclick=()=>{
+  const v=document.getElementById("capIn").value.trim();
+  wins.unshift({d:"2026-12-03",t:curTag,h:v||"New win from the capture box",p:"Raw capture — 10 seconds, zero ceremony.",m:"",s:"raw"});
+  document.getElementById("capIn").value="";
+  renderWins();toast("Logged in <b>4s</b>. Radar will tell you if it covers a gap.");
+};
+// vague demo interaction already static; generation
+document.querySelectorAll(".dial button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".dial button").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");});
+document.getElementById("genBtn").onclick=()=>{
+  document.getElementById("paper").style.display="block";
+  document.getElementById("paper").classList.add("fade");
+  setTimeout(()=>{document.getElementById("receipt").style.display="block";document.getElementById("receipt").classList.add("fade");},450);
+  toast("Self-eval (6/6 rubric) + one-pager + raise script generated — <b>every claim cites a win card</b>");
+  setTimeout(()=>document.getElementById("receipt").scrollIntoView({behavior:"smooth",block:"center"}),600);
+};
+// tabs
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.remove("on"));b.classList.add("on");
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
+  const el=document.getElementById("v-"+b.dataset.v);el.classList.add("on");el.classList.add("fade");
+});
+let toastT;
+function toast(html){const t=document.getElementById("toast");t.innerHTML=html;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3200);}
+renderWins();
+</script>
+</body>
+</html>
