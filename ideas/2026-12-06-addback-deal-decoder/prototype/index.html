@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Addback — The Deal Decoder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0C1220; --panel:#131B2C; --panel2:#182238; --line:#22304A;
+    --cream:#F2ECDD; --green:#3FB950; --amber:#FFB454; --red:#E5484D; --cyan:#58A6FF;
+    --txt:#E9EEF5; --dim:#98A5B8; --faint:#5C6A80;
+    --mono:'JetBrains Mono',monospace; --serif:'Fraunces',serif; --sans:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--navy);color:var(--txt);font-family:var(--sans);font-size:15px;line-height:1.55;
+    background-image:radial-gradient(1100px 460px at 78% -10%,rgba(88,166,255,.06),transparent),radial-gradient(800px 420px at 5% 110%,rgba(255,180,84,.05),transparent);}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px 90px}
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 0 14px;border-bottom:1px solid var(--line);gap:12px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand .mark{width:34px;height:34px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;color:var(--amber);font-size:17px;font-family:var(--mono);font-weight:700}
+  .brand b{font-family:var(--serif);font-weight:900;font-size:19px;letter-spacing:.2px}
+  .brand small{color:var(--faint);font-family:var(--mono);font-size:10.5px;display:block;margin-top:-2px}
+  nav{display:flex;gap:4px;flex-wrap:wrap}
+  nav button{background:none;border:1px solid transparent;color:var(--dim);font-family:var(--mono);font-size:11.5px;letter-spacing:.4px;padding:7px 12px;border-radius:8px;cursor:pointer;text-transform:uppercase}
+  nav button:hover{color:var(--txt);background:var(--panel)}
+  nav button.on{color:var(--amber);border-color:rgba(255,180,84,.4);background:rgba(255,180,84,.07)}
+  .screen{display:none;animation:fade .35s ease}
+  .screen.show{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .hero{padding:34px 0 8px}
+  .hero h1{font-family:var(--serif);font-weight:900;font-size:clamp(28px,4.4vw,44px);line-height:1.1;max-width:780px}
+  .hero h1 em{font-style:normal;color:var(--amber)}
+  .hero p{color:var(--dim);margin-top:14px;max-width:660px;font-size:16px}
+  .pledge{margin-top:18px;border:1px solid rgba(88,166,255,.35);background:rgba(88,166,255,.05);border-radius:12px;padding:12px 16px;font-family:var(--mono);font-size:12px;color:var(--cyan);letter-spacing:.2px}
+  .cols{display:grid;grid-template-columns:380px 1fr;gap:18px;margin-top:18px}
+  @media(max-width:900px){.cols{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .card h3{font-family:var(--mono);font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--faint);margin-bottom:12px}
+  .btn{background:var(--amber);color:#2A1A04;border:none;border-radius:10px;font-family:var(--mono);font-weight:700;font-size:13px;letter-spacing:.4px;padding:12px 18px;cursor:pointer;text-transform:uppercase;width:100%}
+  .btn:hover{filter:brightness(1.08)}
+  .btn.ghost{background:var(--panel2);color:var(--dim);border:1px solid var(--line)}
+  .stamp{display:inline-block;font-family:var(--mono);font-weight:700;font-size:10.5px;letter-spacing:.8px;padding:4px 9px;border-radius:6px;border:1.5px solid;transform:rotate(-2deg);white-space:nowrap}
+  .s-red{color:var(--red);border-color:var(--red);background:rgba(229,72,77,.08)}
+  .s-amber{color:var(--amber);border-color:var(--amber);background:rgba(255,180,84,.08)}
+  .s-green{color:var(--green);border-color:var(--green);background:rgba(63,185,80,.08)}
+  .s-cyan{color:var(--cyan);border-color:var(--cyan);background:rgba(88,166,255,.08)}
+  textarea{width:100%;min-height:190px;background:var(--navy);border:1px solid var(--line);border-radius:10px;color:var(--txt);font-family:var(--mono);font-size:12px;padding:12px;outline:none;resize:vertical}
+  textarea:focus{border-color:var(--amber)}
+  .dealmeta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .dealmeta .m{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .dealmeta .m .k{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:1px;text-transform:uppercase}
+  .dealmeta .m .v{font-family:var(--mono);font-weight:700;font-size:16px;margin-top:2px}
+  /* waterfall */
+  .wf{margin-top:6px}
+  .wf .bar-row{display:grid;grid-template-columns:220px 1fr 110px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px dashed rgba(34,48,74,.6)}
+  @media(max-width:700px){.wf .bar-row{grid-template-columns:1fr;gap:4px}}
+  .wf .lbl{font-size:13px;color:var(--txt)}
+  .wf .lbl small{display:block;color:var(--faint);font-family:var(--mono);font-size:10.5px}
+  .wf .track{height:16px;background:var(--panel2);border-radius:5px;overflow:hidden;position:relative}
+  .wf .fill{height:100%;border-radius:5px;width:0;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+  .f-claim{background:linear-gradient(90deg,#3a4a68,#5C6A80)}
+  .f-gray{background:var(--amber)}
+  .f-sus{background:var(--red)}
+  .f-norm{background:var(--green)}
+  .wf .amt{font-family:var(--mono);font-weight:700;font-size:13px;text-align:right}
+  .verdict{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .verdict .v{font-family:var(--serif);font-weight:900;font-size:21px}
+  .verdict .v em{color:var(--amber);font-style:normal}
+  .verdict p{color:var(--dim);margin-top:8px;font-size:14px}
+  /* addback rows */
+  .arow{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 16px;margin-top:10px;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:start}
+  .arow .t{font-weight:600;font-size:14px}
+  .arow .d{color:var(--dim);font-size:12.5px;margin-top:3px}
+  .arow .ask{font-family:var(--mono);font-size:11px;color:var(--cyan);margin-top:6px}
+  .arow .amt{font-family:var(--mono);font-weight:700;font-size:15px;text-align:right}
+  /* meters */
+  .meter{margin-top:14px}
+  .meter .track{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--green),var(--amber),var(--red));position:relative;opacity:.9}
+  .meter .pin{position:absolute;top:-7px;width:4px;height:26px;background:var(--txt);border-radius:2px;box-shadow:0 0 10px rgba(233,238,245,.6);transition:left 1.2s cubic-bezier(.2,.8,.2,1)}
+  .meter .ends{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--faint);margin-top:8px;letter-spacing:.6px}
+  .bandrow{display:grid;grid-template-columns:1fr 90px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed rgba(34,48,74,.6)}
+  .bandrow .track{height:14px;background:var(--panel2);border-radius:5px;position:relative;overflow:visible}
+  .bandrow .band{position:absolute;top:3px;height:8px;border-radius:4px;background:rgba(88,166,255,.35);border:1px solid rgba(88,166,255,.5)}
+  .bandrow .you{position:absolute;top:-4px;width:3px;height:22px;background:var(--amber);border-radius:2px}
+  .bandrow .amt{font-family:var(--mono);font-size:12px;text-align:right;color:var(--dim)}
+  /* questions */
+  .q{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 16px;margin-top:10px;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start}
+  .q .n{font-family:var(--mono);font-weight:700;color:var(--amber);font-size:13px;padding-top:1px}
+  .q .t{font-size:13.5px}
+  .q .why{color:var(--faint);font-size:11.5px;margin-top:4px;font-family:var(--mono)}
+  /* memo */
+  .memo{background:var(--cream);color:#1A2233;border-radius:14px;padding:26px 28px;margin-top:16px;position:relative;box-shadow:0 18px 50px rgba(0,0,0,.4)}
+  .memo::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:10px;
+    background:linear-gradient(-45deg,transparent 7px,var(--cream) 0) 0 0/14px 14px repeat-x,linear-gradient(45deg,transparent 7px,var(--cream) 0) 7px 0/14px 14px repeat-x}
+  .memo h2{font-family:var(--serif);font-weight:900;font-size:22px;color:#141B2B}
+  .memo .sub{font-family:var(--mono);font-size:11px;color:#5C6478;letter-spacing:1px;text-transform:uppercase;margin-top:2px}
+  .memo table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13px}
+  .memo td{padding:7px 4px;border-bottom:1px solid #DDD5C2}
+  .memo td:last-child{text-align:right;font-family:var(--mono);font-weight:700}
+  .memo .stampbox{position:absolute;top:22px;right:24px;transform:rotate(6deg);border:2.5px solid var(--red);color:var(--red);font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:1.5px;padding:7px 12px;border-radius:8px;opacity:.85}
+  .memo .exh{margin-top:16px}
+  .memo .exh h4{font-family:var(--mono);font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:#5C6478;margin-bottom:6px}
+  .memo .exh li{margin-left:18px;font-size:12.5px;margin-top:4px;color:#2A3348}
+  .note{color:var(--faint);font-size:11.5px;font-family:var(--mono);margin-top:14px}
+  .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+  @media(max-width:700px){.kpi{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .stat .n{font-family:var(--mono);font-weight:700;font-size:26px;line-height:1}
+  .stat .t{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:1px;text-transform:uppercase;margin-top:6px}
+  .stat.crit .n{color:var(--red)} .stat.warn .n{color:var(--amber)} .stat.ok .n{color:var(--green)} .stat.safe .n{color:var(--cyan)}
+  .cta{margin-top:20px;display:flex;gap:10px;flex-wrap:wrap}
+  .cta .btn{width:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">
+    <div class="mark">Δ</div>
+    <div><b>Addback</b><small>THE DEAL DECODER · NOT ACCOUNTING ADVICE</small></div>
+  </div>
+  <nav>
+    <button class="on" data-s="decode">Decode</button>
+    <button data-s="audit">Audit</button>
+    <button data-s="risk">Risk</button>
+    <button data-s="ask">Ask</button>
+    <button data-s="memo">Memo</button>
+  </nav>
+</header>
+
+<!-- ============ DECODE ============ -->
+<section class="screen show" id="decode">
+  <div class="hero">
+    <h1>The listing says <em>$400k</em>.<br>The bank says <em>$80k</em>.<br>Addback finds every dollar between.</h1>
+    <p>Paste the listing, the broker's PDF, or the email. Addback decodes the claimed numbers, classifies every add-back, and shows you the earnings a <b>stranger</b> could actually bank on day one.</p>
+    <div class="pledge">⚖ NEVER PAID BY SELLERS, BROKERS, OR LENDERS TO SOFTEN A VERDICT. THE AUDIT IS THE PRODUCT.</div>
+  </div>
+  <div class="cols">
+    <div class="card">
+      <h3>Paste the deal</h3>
+      <textarea id="dealInput">HVAC & MECHANICAL SERVICE — TAMPA, FL
+Asking: $1,200,000 | Age: 22 yrs | Owner: retiring
+Claimed SDE: $400,000 (broker summary)
+Includes: truck fleet, warehouse lease, brand
+"Seller discretionary earnings include: owner salary $180k, personal truck lease $14k, LLC mgmt fee $30k, one-time roof repair $9k, wife's part-time payroll $26k"
+3yr revenue: $1.9M → $2.1M → $1.6M
+Top customer: 31% of revenue (property mgmt co)</textarea>
+      <div style="height:12px"></div>
+      <button class="btn" onclick="go('audit')">Decode this deal →</button>
+      <p class="note">Free: 3 decodes. Or forward broker email to decode@addback.app</p>
+    </div>
+    <div>
+      <div class="kpi">
+        <div class="stat"><div class="n">$1.20M</div><div class="t">Asking price</div></div>
+        <div class="stat warn"><div class="n">3.0x</div><div class="t">Claimed multiple</div></div>
+        <div class="stat crit"><div class="n">$249K</div><div class="t">Normalized SDE</div></div>
+        <div class="stat crit"><div class="n">4.8x</div><div class="t">Real multiple</div></div>
+      </div>
+      <div class="verdict">
+        <div class="v">Verdict: <em>the price is a trap OR the numbers are.</em></div>
+        <p>Claimed SDE $400K →Normalized SDE $249K. At $1.2M you're paying <b>4.8x</b> for earnings a stranger can bank — above the 5–6x band for healthy absentee-owner deals, but the revenue is <b>down 24%</b> in year 3 and the top customer is <b>31%</b> of it. The "discount" multiple only exists on paper.</p>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3>Deal card</h3>
+        <div class="dealmeta">
+          <div class="m"><div class="k">Industry</div><div class="v">HVAC service</div></div>
+          <div class="m"><div class="k">Owner role</div><div class="v">Hands-on, retiring</div></div>
+          <div class="m"><div class="k">Real estate</div><div class="v">Leased (included)</div></div>
+          <div class="m"><div class="k">3yr trend</div><div class="v" style="color:var(--red)">▼ 24%</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ AUDIT ============ -->
+<section class="screen" id="audit">
+  <div class="cols" style="grid-template-columns:1fr">
+    <div class="card">
+      <h3>The waterfall — claimed → what a stranger can bank</h3>
+      <div class="wf" id="wf">
+        <div class="bar-row"><div class="lbl">Claimed SDE <small>broker summary</small></div><div class="track"><div class="fill f-claim" data-w="100"></div></div><div class="amt">$400,000</div></div>
+        <div class="bar-row"><div class="lbl">– Owner salary add-back <small>replace w/ GM @ $95k… but see Risk</small></div><div class="track"><div class="fill f-sus" data-w="22.5"></div></div><div class="amt" style="color:var(--red)">−$90,000*</div></div>
+        <div class="bar-row"><div class="lbl">– Wife's payroll <small>family member, no job description</small></div><div class="track"><div class="fill f-sus" data-w="6.5"></div></div><div class="amt" style="color:var(--red)">−$26,000</div></div>
+        <div class="bar-row"><div class="lbl">– LLC "mgmt fee" <small>fee to whom? for what service?</small></div><div class="track"><div class="fill f-sus" data-w="7.5"></div></div><div class="amt" style="color:var(--red)">−$30,000</div></div>
+        <div class="bar-row"><div class="lbl">– Personal truck lease <small>runs through business, not business asset</small></div><div class="track"><div class="fill f-gray" data-w="3.5"></div></div><div class="amt" style="color:var(--amber)">−$14,000</div></div>
+        <div class="bar-row"><div class="lbl">+ One-time roof repair <small>LEGIT add-back — documented</small></div><div class="track"><div class="fill f-green" data-w="2.25"></div></div><div class="amt" style="color:var(--green)">+$9,000</div></div>
+        <div class="bar-row" style="border-bottom:none"><div class="lbl"><b>Normalized SDE</b> <small>bankable by a stranger, day one</small></div><div class="track"><div class="fill f-norm" data-w="62.25"></div></div><div class="amt" style="color:var(--green);font-size:15px">$249,000</div></div>
+      </div>
+      <p class="note">*Salary add-back shown net: replacing the owner with a $95k GM is fair ONLY if the business runs without them — the Dependency Meter says it doesn't. Gap: $151,000 (38% of claimed).</p>
+    </div>
+    <div class="card">
+      <h3>Add-back ledger — every dollar classified</h3>
+      <div class="arow"><div><div class="t">Owner salary $180k added back</div><div class="d">Standard practice — but the replacement cost decides the real number. A GM runs $95k; the owner also holds the top-customer relationship.</div><div class="ask">ASK: "What does the owner do that no one else can?"</div></div><div><span class="stamp s-amber">GRAY</span><div class="amt" style="margin-top:8px;color:var(--amber)">−$90k net</div></div></div>
+      <div class="arow"><div><div class="t">"LLC management fee" $30k</div><div class="d">Paid to an LLC — whose? No service described. Classic margin-shifting: move profit to a side entity so the operating business looks leaner (or richer, depending on which number is being sold).</div><div class="ask">ASK: "Provide the management agreement and invoices for this fee."</div></div><div><span class="stamp s-red">SUSPECT</span><div class="amt" style="margin-top:8px;color:var(--red)">−$30k</div></div></div>
+      <div class="arow"><div><div class="t">Wife's part-time payroll $26k</div><div class="d">Family payroll with no documented role is either a real admin function or a perk. Both ways it's not transferable earnings.</div><div class="ask">ASK: "Job description, hours, and deliverables for this position."</div></div><div><span class="stamp s-red">SUSPECT</span><div class="amt" style="margin-top:8px;color:var(--red)">−$26k</div></div></div>
+      <div class="arow"><div><div class="t">Personal truck lease $14k</div><div class="d">Owner's personal vehicle leased through the business. Plausible gray zone in trades — but if the buyer needs the truck, it's a real cost; if not, it's padding.</div><div class="ask">ASK: "Is this vehicle used for dispatch? What happens to the lease at close?"</div></div><div><span class="stamp s-amber">GRAY</span><div class="amt" style="margin-top:8px;color:var(--amber)">−$14k</div></div></div>
+      <div class="arow"><div><div class="t">One-time roof repair $9k</div><div class="d">Documented capital-type expense, genuinely non-recurring. This one works in the seller's favor — and it's verifiable.</div><div class="ask">VERIFY: invoice + proof it won't recur.</div></div><div><span class="stamp s-green">LEGIT</span><div class="amt" style="margin-top:8px;color:var(--green)">+$9k</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RISK ============ -->
+<section class="screen" id="risk">
+  <div class="cols" style="grid-template-columns:1fr 1fr">
+    <div class="card">
+      <h3>Owner-dependency meter</h3>
+      <div class="meter"><div class="track"><div class="pin" id="depPin" style="left:0%"></div></div>
+      <div class="ends"><span>TURNOVER-READY</span><span>YOU *ARE* THE BUSINESS</span></div></div>
+      <p style="color:var(--dim);font-size:13px;margin-top:14px">Score: <b style="color:var(--amber);font-family:var(--mono)">78 / 100 — "held together by charisma."</b> The retiring owner holds the #1 customer (31% of revenue) personally. The comment section calls this the scotch-tape class: relationships, not systems, keep the customers. Budget 6–12 months of owner shadowing minimum — or discount the deal for the risk.</p>
+      <div class="dealmeta" style="margin-top:14px">
+        <div class="m"><div class="k">Customer concentration</div><div class="v" style="color:var(--red)">31%</div></div>
+        <div class="m"><div class="k">Systems transferable?</div><div class="v" style="color:var(--amber)">Unproven</div></div>
+        <div class="m"><div class="k">Staff tenure</div><div class="v">Unknown → ask</div></div>
+        <div class="m"><div class="k">Training period offered</div><div class="v" style="color:var(--red)">None listed</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Multiple sanity check — crowd bands</h3>
+      <div class="bandrow"><div><div style="font-size:13px">This deal, claimed numbers</div><div class="track"><div class="band" style="left:0%;width:8%"></div><div class="you" style="left:8%"></div></div></div><div class="amt" style="color:var(--amber)">3.0x</div></div>
+      <div class="bandrow"><div><div style="font-size:13px">This deal, normalized numbers</div><div class="track"><div class="band" style="left:0%;width:8%"></div><div class="you" style="left:57%"></div></div></div><div class="amt" style="color:var(--red)">4.8x</div></div>
+      <div class="bandrow"><div><div style="font-size:13px">Healthy absentee-owner HVAC, 5-yr</div><div class="track"><div class="band" style="left:48%;width:14%"></div></div></div><div class="amt">5–6x</div></div>
+      <div class="bandrow"><div><div style="font-size:13px">Owner-dependent service co, 5-yr</div><div class="track"><div class="band" style="left:28%;width:14%"></div></div></div><div class="amt">3–4.5x</div></div>
+      <div class="bandrow"><div><div style="font-size:13px">Revenue trend adjustment</div><div class="track"><div class="band" style="left:0%;width:6%;background:rgba(229,72,77,.35);border-color:rgba(229,72,77,.5)"></div></div></div><div class="amt" style="color:var(--red)">▼24%</div></div>
+      <p style="color:var(--dim);font-size:13px;margin-top:12px">"You're looking for a unicorn at 2.5–3x." The claimed multiple only makes sense if you believe the $400k. On normalized earnings this deal prices at the TOP of the band for a business losing a quarter of its revenue and its biggest customer relationship at close.</p>
+    </div>
+    <div class="card" style="grid-column:1/-1">
+      <h3>Red-flag radar — this deal</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <span class="stamp s-red">ADD-BACK INFLATION 38%</span>
+        <span class="stamp s-red">REVENUE ▼24% YR-3</span>
+        <span class="stamp s-red">CUSTOMER CONCENTRATION 31%</span>
+        <span class="stamp s-amber">OWNER = KEY PERSON</span>
+        <span class="stamp s-amber">FAMILY PAYROLL</span>
+        <span class="stamp s-amber">NO TRAINING PERIOD OFFERED</span>
+        <span class="stamp s-green">ASSET-BACKED (FLEET+LEASE)</span>
+      </div>
+      <p class="note">6 of 7 flags red/amber. Corpus note: deals with ≥3 revenue-trend + concentration flags close 22% below ask on average (n=312, anonymized).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ASK ============ -->
+<section class="screen" id="ask">
+  <div class="cols" style="grid-template-columns:1fr">
+    <div class="card">
+      <h3>Due-diligence question pack — generated from THIS deal's flags</h3>
+      <div class="q"><div class="n">01</div><div><div class="t">"Provide three years of business tax returns — not broker summaries."</div><div class="why">← flags: add-back inflation · claimed vs filed income is the fastest truth test</div></div></div>
+      <div class="q"><div class="n">02</div><div><div class="t">"Who is the management-fee LLC, who owns it, and what service does it provide?"</div><div class="why">← $30k SUSPECT add-back · if the answer is vague, it comes off the deal price</div></div></div>
+      <div class="q"><div class="n">03</div><div><div class="t">"What percentage of revenue does the top customer represent, and is there a written contract with a non-transfer clause?"</div><div class="why">← 31% concentration + retiring owner holds the relationship</div></div></div>
+      <div class="q"><div class="n">04</div><div><div class="t">"Why did revenue drop from $2.1M to $1.6M in the most recent year? Was it customer loss, pricing, or capacity?"</div><div class="why">← ▼24% trend · every answer changes the normalized number</div></div></div>
+      <div class="q"><div class="n">05</div><div><div class="t">"What does the owner do daily that no one else currently does — and what would it cost to replace?"</div><div class="why">← dependency 78/100 · sizes the real GM salary add-back</div></div></div>
+      <div class="q"><div class="n">06</div><div><div class="t">"Provide the job description, hours, and deliverables for the part-time payroll position."</div><div class="why">← family payroll $26k</div></div></div>
+      <div class="q"><div class="n">07</div><div><div class="t">"Would the seller consider 12–24 months of owner financing or an earn-out tied to retained revenue?"</div><div class="why">← seller-financing refusal is itself a signal · an earn-out re-prices the concentration risk</div></div></div>
+      <div class="q"><div class="n">08</div><div><div class="t">"What is included in the $1.2M — inventory at cost or book? Fleet title? Lease assignment terms?"</div><div class="why">← asset-backed deal: verify what 'included' means before the SBA appraiser does</div></div></div>
+      <div class="cta"><button class="btn" onclick="go('memo')">Build the offer memo →</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MEMO ============ -->
+<section class="screen" id="memo">
+  <div class="cols" style="grid-template-columns:1fr">
+    <div class="memo">
+      <div class="stampbox">NUMBERS VERIFIED<br>DEC 6 2026</div>
+      <h2>Offer Memo — HVAC &amp; Mechanical Service, Tampa FL</h2>
+      <div class="sub">Addback · Deal #AB-2026-1206-114 · For: buyer, CPA &amp; SBA lender</div>
+      <table>
+        <tr><td>Asking price</td><td>$1,200,000</td></tr>
+        <tr><td>Claimed SDE (broker)</td><td>$400,000 · 3.0x</td></tr>
+        <tr><td>Normalized SDE (audited)</td><td style="color:#B3541E">$249,000 · 4.8x</td></tr>
+        <tr><td>Add-back gap</td><td style="color:#C0392B">−$151,000 (38%)</td></tr>
+        <tr><td>Owner-dependency score</td><td style="color:#B3541E">78/100</td></tr>
+        <tr><td>3-year revenue trend</td><td style="color:#C0392B">▼ 24% (yr 3)</td></tr>
+        <tr><td>Top-customer concentration</td><td style="color:#C0392B">31%</td></tr>
+        <tr><td>Red flags raised</td><td>6 of 7</td></tr>
+      </table>
+      <div class="exh">
+        <h4>Exhibits — conditions precedent to offer</h4>
+        <ol>
+          <li>3 years of filed business tax returns</li>
+          <li>Management-fee LLC agreement + invoices</li>
+          <li>Top-customer contract + transfer terms</li>
+          <li>Written explanation of yr-3 revenue decline</li>
+          <li>Role documentation for family payroll</li>
+        </ol>
+      </div>
+      <p style="margin-top:18px;font-size:12.5px;color:#5C6478">Recommended posture: do not offer at ask. Either re-price toward owner-dependent bands (3–4.5x normalized ≈ $747k–1.12M) with seller financing, or walk unless exhibits 1–4 resolve favorably. This memo is a pre-screen, not an audit opinion — not accounting, legal, or investment advice.</p>
+    </div>
+    <div class="cta"><button class="btn ghost" onclick="go('decode')">← Decode another deal</button><button class="btn">Export PDF (Deal Pass $79)</button></div>
+  </div>
+</section>
+
+</div>
+<script>
+const btns=document.querySelectorAll('nav button');
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('show'));
+  document.getElementById(id).classList.add('show');
+  btns.forEach(b=>b.classList.toggle('on',b.dataset.s===id));
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(id==='audit')requestAnimationFrame(()=>document.querySelectorAll('.wf .fill').forEach(f=>f.style.width=f.dataset.w+'%'));
+  if(id==='risk')setTimeout(()=>{document.getElementById('depPin').style.left='78%'},150);
+}
+btns.forEach(b=>b.addEventListener('click',()=>go(b.dataset.s)));
+</script>
+</body>
+</html>
