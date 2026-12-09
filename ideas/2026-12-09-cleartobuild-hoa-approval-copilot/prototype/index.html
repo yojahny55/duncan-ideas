@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClearToBuild — HOA Approval Copilot (Prototype)</title>
+<style>
+  :root{
+    --ink:#1a2332; --paper:#f7f5f0; --card:#ffffff; --line:#e3ded2;
+    --accent:#2f5d50; --accent-soft:#e7f0ec;
+    --ok:#1e7d4f; --warn:#b07a12; --bad:#b3372f;
+    --ok-bg:#e6f4ec; --warn-bg:#faf1dc; --bad-bg:#fae9e7;
+    --muted:#6b7280;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--paper);color:var(--ink);line-height:1.5}
+  .wrap{max-width:720px;margin:0 auto;padding:16px}
+  header{padding:20px 0 8px}
+  header h1{font-size:1.5rem;letter-spacing:-.02em}
+  header h1 .logo{color:var(--accent)}
+  header p{color:var(--muted);font-size:.9rem;margin-top:4px}
+  .tabs{display:flex;gap:6px;margin:16px 0;border-bottom:2px solid var(--line)}
+  .tab{flex:1;padding:10px 6px;text-align:center;font-size:.85rem;font-weight:600;cursor:pointer;border:none;background:none;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px}
+  .tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+  .panel{display:none}
+  .panel.active{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+  label{display:block;font-size:.8rem;font-weight:600;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+  input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:1rem;background:#fff;font-family:inherit}
+  textarea{min-height:120px;resize:vertical}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row>*{flex:1;min-width:200px}
+  button.primary{margin-top:12px;width:100%;padding:12px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-size:1rem;font-weight:600;cursor:pointer}
+  button.primary:active{transform:scale(.99)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{font-size:.78rem;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
+  .chip:hover{border-color:var(--accent);color:var(--accent)}
+  .verdict{border-radius:12px;padding:16px;margin:12px 0;border:1px solid}
+  .verdict h3{font-size:1.05rem;display:flex;align-items:center;gap:8px}
+  .verdict.clear{background:var(--ok-bg);border-color:#bfe0cd}
+  .verdict.approval{background:var(--warn-bg);border-color:#ecd9a8}
+  .verdict.violates{background:var(--bad-bg);border-color:#eec4bf}
+  .verdict .sub{font-size:.85rem;color:var(--muted);margin-top:2px}
+  .cite{background:#fff;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:10px 12px;margin-top:10px;font-size:.88rem}
+  .cite .src{display:block;font-size:.75rem;color:var(--muted);margin-top:4px}
+  .deadline{display:flex;align-items:center;gap:10px;background:#fff;border:1px dashed var(--accent);border-radius:8px;padding:10px 12px;margin-top:10px;font-size:.88rem}
+  .deadline .clock{font-size:1.3rem}
+  .kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .kv div{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.85rem}
+  .kv b{display:block;font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .tag{display:inline-block;font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.05em}
+  .tag.ok{background:var(--ok-bg);color:var(--ok)}
+  .tag.warn{background:var(--warn-bg);color:var(--warn)}
+  .tag.bad{background:var(--bad-bg);color:var(--bad)}
+  .letter{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem;background:#fbfaf7;border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:10px}
+  .draft{white-space:pre-wrap;font-size:.88rem;background:var(--accent-soft);border-radius:8px;padding:12px;margin-top:10px}
+  .rule{border-bottom:1px solid var(--line);padding:12px 0}
+  .rule:last-child{border-bottom:none}
+  .rule h4{font-size:.95rem;margin-bottom:2px}
+  .rule p{font-size:.85rem;color:#3d4657}
+  .rule .src{font-size:.75rem;color:var(--muted);margin-top:4px}
+  .disclaimer{font-size:.75rem;color:var(--muted);text-align:center;padding:16px 8px 32px}
+  .hidden{display:none}
+  .steps{font-size:.85rem;color:var(--muted);margin-bottom:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="logo">⬒</span> ClearToBuild</h1>
+    <p>Check before you build. Fight back after you're fined. <em>Prototype — sample data: Sunset Ridge HOA, Ocala FL</em></p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-panel="clearance">✅ Clearance Check</button>
+    <button class="tab" data-panel="violation">✉️ Violation Decoder</button>
+    <button class="tab" data-panel="rulebook">📖 Rulebook</button>
+  </div>
+
+  <!-- ============ CLEARANCE ============ -->
+  <section id="clearance" class="panel active">
+    <div class="card">
+      <label>What do you want to do?</label>
+      <input id="q" type="text" placeholder='e.g. "Can I install lanai screens?"'>
+      <div class="chips">
+        <button class="chip" data-q="Can I install lanai screens?">Lanai screens</button>
+        <button class="chip" data-q="Can I paint my front door navy?">Navy front door</button>
+        <button class="chip" data-q="Can I park my boat in the driveway?">Boat in driveway</button>
+        <button class="chip" data-q="Can I put Christmas lights on the roof?">Roof Christmas lights</button>
+        <button class="chip" data-q="Can I rent my unit on Airbnb?">Airbnb my unit</button>
+      </div>
+      <button class="primary" onclick="checkClearance()">Check the rulebook</button>
+    </div>
+    <div id="clearance-result"></div>
+  </section>
+
+  <!-- ============ VIOLATION ============ -->
+  <section id="violation" class="panel">
+    <div class="card">
+      <p class="steps">Paste the violation letter you received (or load the sample):</p>
+      <textarea id="letter">NOTICE OF VIOLATION — Sunset Ridge Community Association, Inc.
+
+Dear Owner,
+
+The Board has determined your property at 1420 Sunset Ridge Dr is in
+violation of the Community Rules. Specifically, the installation of
+screen enclosures on the lanai without prior Architectural Review
+Committee approval, contrary to Article IV, Section 4.2 of the
+Community Rules and Regulations.
+
+You are hereby assessed a fine of $150.00, payable within thirty (30)
+days. Failure to comply may result in additional fines of $50 per day
+and referral to the Association's attorney.
+
+Please remove the offending installation within fifteen (15) days.
+
+By order of the Board,
+Property Management, Sunset Ridge CA</textarea>
+      <button class="primary" onclick="decodeViolation()">Decode this letter</button>
+    </div>
+    <div id="violation-result"></div>
+  </section>
+
+  <!-- ============ RULEBOOK ============ -->
+  <section id="rulebook" class="panel">
+    <div class="card">
+      <h3 style="font-size:1rem;margin-bottom:4px">Sunset Ridge HOA — Plain-English Rulebook</h3>
+      <p class="steps">Extracted from 4 documents (CC&amp;Rs, Rules &amp; Regs, Architectural Guidelines, Board Resolution 2026-03). Tap a rule to see the source.</p>
+      <div id="rules"></div>
+    </div>
+  </section>
+
+  <p class="disclaimer">Prototype with fictional sample data. ClearToBuild is not a law firm and this is not legal advice.<br>© 2026 Duncan Ideas — internal concept exploration.</p>
+</div>
+
+<script>
+/* ---------------- Sample rule graph (stands in for extracted rulebook) ---------------- */
+const RULES = [
+  {
+    id:"ARC-4.2", title:"Architectural approval required for exterior changes",
+    plain:"Anything visible from outside — screens, paint colors, sheds, satellite dishes, holiday roof installations — needs ARC approval BEFORE work starts.",
+    type:"approval", src:"Rules & Regs, Art. IV §4.2 (amended 2024-06-01)",
+    tags:["lanai","screens","paint","door","exterior","sheds","lights","roof"],
+    process:"Submit ARC application with photos + dimensions. Board must approve or deny within 30 days of complete submission (Fla. Stat. §720.305(3)(c) deemed-approval applies).",
+    fine:"Fine schedule for unapproved work: $150 initial, then $50/day."
+  },
+  {
+    id:"ARC-4.7", title:"Approved color palette",
+    plain:"Exterior paint must come from the approved palette. Navy IS on the palette for doors (trim colors are more restricted).",
+    type:"clear", src:"Architectural Guidelines, Appendix B (color palette, rev. 2025-02)",
+    tags:["paint","door","navy","color"],
+    process:"No application needed if using a palette color — keep the paint spec sheet for your records."
+  },
+  {
+    id:"PRK-2.1", title:"No commercial vehicles or boats stored outside",
+    plain:"Boats, RVs, and trailers can't be parked in the driveway or street — ever. There's a marina waiting list instead.",
+    type:"violates", src:"CC&Rs, Art. VII §2.1",
+    tags:["boat","driveway","rv","truck","parking","trailer"],
+    process:"None — flat prohibition. Marina waitlist via management office."
+  },
+  {
+    id:"HOL-3.4", title:"Holiday decorations window",
+    plain:"Holiday decorations are allowed Dec 1 – Jan 15. Roof-mounted anything (including lights) is NOT allowed year-round — it counts as an exterior modification.",
+    type:"approval", src:"Board Resolution 2026-03 + Rules & Regs §5.1",
+    tags:["christmas","lights","holiday","decorations","roof"],
+    process:"Ground-level seasonal decor: no approval. Roof-mounted: ARC application required (rarely approved — see Resolution 2026-03 recitals)."
+  },
+  {
+    id:"RNT-6.2", title:"Short-term rental minimum stay",
+    plain:"Renting out is allowed, but stays under 7 days are banned. Airbnb 'weekend trips' violate this; monthly rentals are fine.",
+    type:"approval", src:"CC&Rs, Art. IX §6.2 (amended 2025-11-14)",
+    tags:["airbnb","rent","rental","short-term","vacation"],
+    process:"Register tenant with management for stays >30 days. No registration path exists for <7-day stays — prohibited."
+  }
+];
+
+const CLEARANCE_RESPONSES = [
+  {
+    match:["lanai","screen","enclosure","patio"],
+    verdict:"approval", label:"NEEDS APPROVAL", icon:"⚠️",
+    headline:"Lanai screens require ARC approval before installation.",
+    body:"Your HOA treats screen enclosures as exterior modifications. Install first and ask later = automatic $150 fine plus $50/day until cured — that's exactly the trap the Dec 2026 Reddit threads kept hitting.",
+    rules:["ARC-4.2"], timer:30,
+    timerText:"After you submit a complete application, the board has 30 days to respond. In Florida, silence past that window can constitute deemed approval (Fla. Stat. §720.305(3)(c)). ClearToBuild will track this clock for you."
+  },
+  {
+    match:["navy","door","paint"],
+    verdict:"clear", label:"CLEAR", icon:"✅",
+    headline:"Navy is on the approved palette for front doors.",
+    body:"No application required if you use a palette-approved navy. Keep the paint spec sheet in your Paper Trail in case of a neighbor complaint.",
+    rules:["ARC-4.7"], timer:null
+  },
+  {
+    match:["boat","rv","trailer"],
+    verdict:"violates", label:"PROBABLY VIOLATES", icon:"🚫",
+    headline:"Boat storage in the driveway is flatly prohibited.",
+    body:"No approval process exists — this is a hard rule in the CC&Rs, not a discretionary one. Asking the board 'can I make an exception' risks putting the violation on the record.",
+    rules:["PRK-2.1"], timer:null
+  },
+  {
+    match:["christmas","holiday","lights","roof"],
+    verdict:"approval", label:"IT'S COMPLICATED", icon:"⚠️",
+    headline:"Seasonal decor is fine Dec 1–Jan 15 — roof-mounted lights are not.",
+    body:"Ground-level and yard decorations need no approval during the window. Anything mounted on the roof is an exterior modification requiring ARC approval, and Resolution 2026-03 signals the board rarely approves it.",
+    rules:["HOL-3.4"], timer:30
+  },
+  {
+    match:["airbnb","rent","vacation"],
+    verdict:"approval", label:"DEPENDS ON LENGTH", icon:"⚠️",
+    headline:"Stays under 7 days are banned; monthly rentals are fine.",
+    body:"The Nov 2025 amendment (Art. IX §6.2) prohibits short stays outright. Weekend-trip Airbnb listings are a violation, not a paperwork issue.",
+    rules:["RNT-6.2"], timer:null
+  }
+];
+
+const VIOLATION_DECODE = {
+  claimedViolation:"Unapproved lanai screen installation",
+  actualRule:"ARC-4.2 — Architectural approval required",
+  ruleMatches:true,
+  mismatchNote:"The letter cites the correct rule — no citation mismatch here. But note: the letter skips the hearing rights your bylaws grant (Art. XI §2: right to appear before the board before fines exceed $250).",
+  deadlineDays:30, deadlineLabel:"Fine payment due in 30 days of letter date",
+  cureDays:15, cureLabel:"Removal demanded within 15 days",
+  fineNow:150, fineEscalation:"$50/day after non-compliance, attorney referral threatened",
+  processCheck:[
+    "✔ Notice in writing — OK",
+    "✔ Board authority cited — OK",
+    "⚠ No mention of hearing/appearance rights required by Art. XI §2 before fines escalate",
+    "⚠ 'Property Management' signed, not the Board — confirm the board actually voted (minutes request is your right)"
+  ],
+  draft:`Dear Board of Directors, Sunset Ridge Community Association,
+
+Re: Notice of Violation — 1420 Sunset Ridge Dr
+
+Thank you for your letter. I am writing to (1) submit a complete
+Architectural Review Committee application for the lanai screen
+enclosure, and (2) request the cure timeline be aligned with the
+ARC review process provided in Article IV.
+
+Per Fla. Stat. §720.305(3)(c), the Association must communicate its
+decision within 14 days of receiving a complete application (or the
+30-day period stated in your Architectural Guidelines). I respectfully
+request that any fines be held in abeyance pending that review, and
+that I be afforded my right under Article XI, Section 2 to appear
+before the Board.
+
+Enclosed: application, photos, and product specifications.
+
+Sincerely,
+[Owner name]`
+};
+
+/* ---------------- Logic ---------------- */
+function checkClearance(){
+  const q = document.getElementById('q').value.toLowerCase().trim();
+  const out = document.getElementById('clearance-result');
+  if(!q){ out.innerHTML = card('<p style="color:var(--muted);font-size:.9rem">Type a question first — or tap a chip above.</p>'); return; }
+  const hit = CLEARANCE_RESPONSES.find(r => r.match.some(m => q.includes(m)));
+  if(!hit){
+    out.innerHTML = card(`<h3 style="font-size:1rem">🤔 No confident match in the sample rulebook</h3>
+      <p class="sub" style="margin-top:6px">The real product would search the full extracted rule graph and answer with citations, or flag "ambiguous — submit an ARC application to be safe." Prototype sample covers: lanai screens, paint/doors, boats/RVs, holiday lights, short-term rentals.</p>`);
+    return;
+  }
+  let cites = hit.rules.map(id => {
+    const r = RULES.find(x => x.id === id);
+    return `<div class="cite"><b>${r.id}</b> — ${r.title}<br>${r.plain}<span class="src">📄 ${r.src}</span></div>`;
+  }).join('');
+  let timer = hit.timer ? `<div class="deadline"><span class="clock">⏱</span><div><b>${hit.timer}-day statutory response clock.</b> ${hit.timerText}</div></div>` : '';
+  out.innerHTML = `
+    <div class="verdict ${hit.verdict}">
+      <h3>${hit.icon} ${hit.label}</h3>
+      <div class="sub" style="font-weight:600;color:var(--ink);margin-top:6px">${hit.headline}</div>
+      <p style="font-size:.9rem;margin-top:6px">${hit.body}</p>
+      ${cites}${timer}
+    </div>`;
+}
+
+function decodeViolation(){
+  const raw = document.getElementById('letter').value;
+  if(!raw.trim()) return;
+  const d = VIOLATION_DECODE;
+  const out = document.getElementById('violation-result');
+  out.innerHTML = `
+    <div class="card">
+      <span class="tag warn">DECODED — ANSWERABLE</span>
+      <h3 style="font-size:1.05rem;margin-top:8px">What the letter actually says</h3>
+      <div class="kv">
+        <div><b>Claimed violation</b>${d.claimedViolation}</div>
+        <div><b>Rule it cites</b>${d.actualRule} <span class="tag ok">citation valid</span></div>
+        <div><b>Fine now</b>$${d.fineNow}</div>
+        <div><b>Escalation</b>${d.fineEscalation}</div>
+        <div><b>Payment deadline</b>${d.deadlineLabel}</div>
+        <div><b>Cure demand</b>${d.cureLabel}</div>
+      </div>
+      <div class="cite" style="margin-top:12px"><b>Process check — did they follow their own rules?</b>
+        ${d.processCheck.map(s => `<div style="margin-top:6px;font-size:.88rem">${s}</div>`).join('')}
+        <span class="src">💡 ${d.mismatchNote}</span>
+      </div>
+    </div>
+    <div class="card">
+      <span class="tag ok">DRAFTED RESPONSE — grounded in your rulebook</span>
+      <p class="steps" style="margin:8px 0 0">Uses: deemed-approval statute + your bylaws' hearing right + converts the fight into an ARC application (which starts a clock the board must answer).</p>
+      <div class="draft">${d.draft}</div>
+      <button class="primary" onclick="alert('Prototype: in the full product this exports as PDF, saves to your Paper Trail, and starts the 30-day statutory clock tracker.')">📄 Export &amp; start the clock</button>
+    </div>`;
+  out.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function renderRules(){
+  document.getElementById('rules').innerHTML = RULES.map(r => `
+    <div class="rule">
+      <h4>${r.title} <span class="tag ${r.type==='clear'?'ok':r.type==='approval'?'warn':'bad'}">${r.type==='clear'?'allowed':r.type==='approval'?'approval needed':'prohibited'}</span></h4>
+      <p>${r.plain}</p>
+      <div class="src">📄 ${r.src}</div>
+    </div>`).join('');
+}
+
+function card(html){ return `<div class="card">${html}</div>`; }
+
+/* Tabs */
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  document.getElementById(t.dataset.panel).classList.add('active');
+}));
+
+/* Chips */
+document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
+  document.getElementById('q').value = c.dataset.q;
+  checkClearance();
+}));
+
+renderRules();
+</script>
+</body>
+</html>
