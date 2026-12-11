@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bedside — The Visit Decoder</title>
+<style>
+  :root{
+    --night:#141B28; --panel:#1C2636; --panel2:#232F42;
+    --amber:#E9A83C; --paper:#F7F2E9; --green:#3FA46A;
+    --coral:#E5544B; --ink:#DDE5F0; --muted:#8DA0B8;
+    --line:#2C3A50;
+    --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+    --serif:Georgia,'Times New Roman',serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--night);color:var(--ink);font-family:'Inter',-apple-system,'Segoe UI',Roboto,sans-serif;min-height:100vh;line-height:1.55}
+  .wrap{max-width:520px;margin:0 auto;padding:0 16px 130px}
+  header{padding:26px 0 6px;text-align:center}
+  h1{font-family:var(--serif);font-size:32px;letter-spacing:-.5px}
+  h1 .steth{color:var(--amber)}
+  .tag{color:var(--muted);font-size:13.5px;margin-top:6px}
+  .recall{margin:14px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13px;color:var(--muted);text-align:center}
+  .recall b{color:var(--amber);font-family:var(--mono)}
+  /* nav */
+  nav{position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:60}
+  nav button{background:none;border:none;color:var(--muted);font-size:11.5px;font-weight:600;padding:8px 10px;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+  nav button .ic{font-size:18px}
+  nav button.on{color:var(--amber);background:var(--panel2)}
+  /* screens */
+  .screen{display:none;animation:fade .3s ease}
+  .screen.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}
+  .card h2{font-family:var(--serif);font-size:19px;margin-bottom:2px}
+  .card .sub{color:var(--muted);font-size:12.5px;margin-bottom:12px}
+  .btn{display:block;width:100%;border:none;border-radius:12px;padding:15px;font-size:15.5px;font-weight:700;cursor:pointer;margin-top:16px;transition:.15s}
+  .btn.primary{background:var(--amber);color:#33230A}
+  .btn.primary:hover{filter:brightness(1.07)}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--muted);font-weight:500;font-size:13.5px;padding:11px}
+  .btn.green{background:var(--green);color:#06220F}
+  /* consent gate */
+  .gate{border:1px solid var(--amber);border-radius:14px;padding:14px;background:#241F14;font-size:13.5px}
+  .gate b{color:var(--amber)}
+  .consent{display:flex;gap:10px;align-items:flex-start;margin:12px 0;cursor:pointer}
+  .consent input{margin-top:3px;accent-color:var(--amber);width:17px;height:17px}
+  .consent span{font-size:13.5px}
+  /* visit card = paper */
+  .visit{background:var(--paper);color:#232A35;border-radius:14px;padding:20px 18px;margin:14px 0;box-shadow:0 10px 30px rgba(0,0,0,.45);position:relative}
+  .visit .consent-stamp{position:absolute;top:12px;right:12px;border:2px solid var(--green);color:var(--green);font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;padding:3px 7px;border-radius:6px;transform:rotate(3deg);font-weight:700}
+  .visit h3{font-family:var(--serif);font-size:20px;margin-bottom:2px}
+  .visit .meta{font-family:var(--mono);font-size:11px;color:#6B7280;margin-bottom:14px}
+  .visit h4{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:#8A6D2F;margin:16px 0 6px;border-bottom:1px dashed #D8CFBC;padding-bottom:4px}
+  .visit p{font-size:14px}
+  .visit .plain{background:#FDFBF5;border-left:3px solid var(--amber);padding:8px 12px;border-radius:0 8px 8px 0;font-size:13.5px;margin:6px 0}
+  .jargon{font-family:var(--mono);font-size:11px;background:#EFE7D4;color:#6B5A2E;border-radius:6px;padding:1px 6px;cursor:pointer}
+  .medrow{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;padding:7px 0;border-bottom:1px solid #EAE2D0}
+  .medrow:last-child{border:none}
+  .medrow .dose{font-family:var(--mono);font-size:12px;white-space:nowrap}
+  .pill{font-family:var(--mono);font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:20px;letter-spacing:.05em}
+  .pill.new{background:#E3F1E8;color:#226B41}
+  .pill.chg{background:#FBF0D9;color:#8A6110}
+  .pill.stop{background:#F9E3E1;color:#9C352D}
+  .warn-item{display:flex;gap:9px;font-size:13.5px;padding:6px 0;align-items:flex-start}
+  .warn-item .bx{color:var(--coral);font-weight:700}
+  .deadline{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid #EAE2D0}
+  .deadline .due{font-family:var(--mono);font-size:11.5px;color:#9C352D;font-weight:700}
+  /* diff rail */
+  .diff{font-family:var(--mono);font-size:12.5px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0;line-height:1.9}
+  .diff .add{color:var(--green)} .diff .del{color:var(--coral)} .diff .chg2{color:var(--amber)}
+  .diff .when{color:var(--muted);font-size:10.5px}
+  .flag{border:1px solid var(--coral);background:#2A1A1C;border-radius:12px;padding:12px 14px;margin:12px 0;font-size:13px}
+  .flag b{color:var(--coral)}
+  .flag .q{color:var(--muted);font-size:12px;margin-top:6px;font-style:italic}
+  /* questions */
+  .qrow{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+  .qrow:last-child{border:none}
+  .qrow .txt{flex:1;font-size:14px}
+  .qrow .txt .why{color:var(--muted);font-size:12px;margin-top:3px}
+  .stampq{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.06em;padding:4px 8px;border-radius:6px;white-space:nowrap;transform:rotate(-2deg)}
+  .stampq.ans{border:2px solid var(--green);color:var(--green)}
+  .stampq.car{border:2px solid var(--amber);color:var(--amber)}
+  .carry-note{background:var(--panel2);border-radius:10px;padding:10px 13px;font-size:12.5px;color:var(--muted);margin-top:12px}
+  .carry-note b{color:var(--amber)}
+  /* prep packet */
+  .packet{background:var(--paper);color:#232A35;border-radius:14px;padding:20px 18px;margin:14px 0;font-size:13.5px}
+  .packet h3{font-family:var(--serif);font-size:18px;margin-bottom:2px}
+  .packet .meta{font-family:var(--mono);font-size:10.5px;color:#6B7280;margin-bottom:12px}
+  .packet h5{font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:#8A6D2F;margin:13px 0 5px}
+  .packet ul{margin-left:18px}
+  .packet li{margin:3px 0}
+  .packet .mono{font-family:var(--mono);font-size:12px}
+  .toast{position:fixed;bottom:86px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--amber);color:var(--ink);padding:10px 18px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:.3s;z-index:99;max-width:90%;text-align:center}
+  .toast.show{opacity:1}
+  .foot{color:var(--muted);font-size:11px;text-align:center;margin-top:22px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1><span class="steth">🩺</span> Bedside</h1>
+  <div class="tag">The exam room was loud. This is where it makes sense.</div>
+  <div class="recall">Patients remember <b>~49%</b> of what their doctor says.<br>Bedside remembers <b>100%</b> — and shows you what changed.</div>
+</header>
+
+<!-- ============ RECORD ============ -->
+<section class="screen active" id="s-record">
+  <div class="card">
+    <h2>New visit</h2>
+    <div class="sub">Dr. Reyes · Podiatry follow-up · Today 2:30 PM</div>
+    <div class="gate">
+      <b>Before we record — the consent gate.</b> Bedside never records without you tapping start, every time.
+      <label class="consent"><input type="checkbox" id="c1" onchange="checkGate()"><span>I will tell my provider I'm recording for my own notes, and note their response.</span></label>
+      <label class="consent"><input type="checkbox" id="c2" onchange="checkGate()"><span>I understand this is personal notes — not medical advice, never shared without my tap.</span></label>
+    </div>
+    <button class="btn primary" id="recBtn" disabled onclick="startRec()">● Start recording</button>
+    <button class="btn ghost" onclick="toast('Provider declined? No problem — switch to manual notes mode. Your card works the same.')">Provider said no? Use notes mode</button>
+  </div>
+  <div class="card" id="doneCard" style="display:none">
+    <h2>Visit decoded ✓</h2>
+    <div class="sub">45:12 · 2 speakers separated · 31 medical terms matched</div>
+    <button class="btn green" onclick="go('s-card')">Open your Visit Card</button>
+  </div>
+</section>
+
+<!-- ============ VISIT CARD ============ -->
+<section class="screen" id="s-card">
+  <div class="visit">
+    <div class="consent-stamp">CONSENT: TOLD ✓</div>
+    <h3>Visit Card — Podiatry</h3>
+    <div class="meta">DR. REYES · DEC 11 2026 · 45 MIN · DECODED FROM YOUR RECORDING</div>
+
+    <h4>What this visit decided</h4>
+    <p class="plain">It's <b>plantar fasciitis</b>, not a stress fracture — the X-ray was clean. Boot for 2 weeks, heavy stretching twice a day, no running until she clears you.</p>
+
+    <h4>Medicine changes</h4>
+    <div class="medrow"><span>Ibuprofen — as needed, with food</span><span class="dose">400mg <span class="pill chg">CHANGED</span></span></div>
+    <div class="medrow"><span>Topical diclofenac gel</span><span class="dose">new <span class="pill new">NEW</span></span></div>
+    <div class="medrow"><span>Metformin</span><span class="dose">unchanged <span style="color:#6B7280;font-size:11px">(not touched today)</span></span></div>
+
+    <h4>Instructions that expire</h4>
+    <div class="deadline"><span>Wear the boot — all weight on it</span><span class="due">2 WEEKS → DEC 25</span></div>
+    <div class="deadline"><span>Stretch program, 2×/day (photos attached)</span><span class="due">DAILY</span></div>
+    <div class="deadline"><span>Follow-up: only if pain &gt; 6/10 at week 3</span><span class="due">AS NEEDED</span></div>
+
+    <h4>Call if (warning signs)</h4>
+    <div class="warn-item"><span class="bx">☐</span><span>Numbness or tingling in the foot</span></div>
+    <div class="warn-item"><span class="bx">☐</span><span>Pain keeps you from sleeping</span></div>
+    <div class="warn-item"><span class="bx">☐</span><span>Any foot wound won't close <span class="jargon" onclick="toast('Plain English: with diabetes, even small foot cuts can become serious fast — that is why she flagged this one.')">why this one?</span></span></div>
+
+    <h4>What was ordered</h4>
+    <p style="font-size:13.5px">Nothing this time. She said physical therapy "if not better by the New Year" — <b>she will not refer you automatically. You have to ask.</b> <span class="jargon" onclick="toast('Question carried → see the Questions tab.')">carry this →</span></p>
+  </div>
+  <button class="btn primary" onclick="go('s-diff')">What changed since last time →</button>
+</section>
+
+<!-- ============ WHAT CHANGED ============ -->
+<section class="screen" id="s-diff">
+  <div class="card">
+    <h2>What Changed</h2>
+    <div class="sub">Across your last 4 visits · Podiatry + PCP + Endocrinology</div>
+    <div class="diff">
+      <span class="add">+ diclofenac gel</span> <span class="when">Dec 11 · podiatry</span><br>
+      <span class="chg2">▲ metformin 500mg → 1000mg BID</span> <span class="when">Jun 9 · endocrinology · "for the A1c"</span><br>
+      <span class="add">+ losartan 25mg</span> <span class="when">Mar 3 · PCP · "for the kidney numbers"</span><br>
+      <span class="del">− hydrochlorothiazide STOPPED</span> <span class="when">Mar 3 · PCP · "potassium was high"</span>
+    </div>
+    <div class="flag">
+      <b>⚑ Worth asking about —</b> Visit 2 (Mar 3): PCP stopped your water pill because <i>"potassium was high."</i> Today's visit added an NSAID routine. NSAIDs can push potassium back up.
+      <div class="q">"Two doctors, two transcripts, and only you can see both. Ask whether the ibuprofen is okay with your kidneys."</div>
+    </div>
+    <div class="flag" style="border-color:var(--line);background:var(--panel2)">
+      <b style="color:var(--green)">✓ Consistent —</b> boot instruction (Nov 20) matches today's plan. No contradiction found across 4 visits.
+    </div>
+    <button class="btn ghost" onclick="toast('Export: one-screen current med list — for urgent care, ER, or any new-doctor &quot;what are you on?&quot; moment.')">Export current med list (1 screen)</button>
+  </div>
+  <button class="btn primary" onclick="go('s-q')">Your questions →</button>
+</section>
+
+<!-- ============ QUESTIONS ============ -->
+<section class="screen" id="s-q">
+  <div class="card">
+    <h2>Question Carryover</h2>
+    <div class="sub">Nothing gets forgotten between visits. Unanswered questions roll forward — automatically.</div>
+    <div class="qrow">
+      <div class="txt">PT referral if not better by January?<div class="why">Raised today · she said "you'd have to ask"</div></div>
+      <span class="stampq car">CARRIED → 1</span>
+    </div>
+    <div class="qrow">
+      <div class="txt">Is the ibuprofen safe with my kidneys + past water pill?<div class="why">Raised by Bedside from the cross-visit flag</div></div>
+      <span class="stampq car">CARRIED → 1</span>
+    </div>
+    <div class="qrow">
+      <div class="txt">Can I run again, and when exactly?<div class="why">Asked Oct 2 · answered: "after 8 weeks pain-free, verified"</div></div>
+      <span class="stampq ans">ANSWERED ✓</span>
+    </div>
+    <div class="qrow">
+      <div class="txt">Family heart history — does it affect my foot healing?<div class="why">Asked Nov 20 · unanswered, then un-asked Dec 11</div></div>
+      <span class="stampq car">CARRIED → 3</span>
+    </div>
+    <div class="carry-note">That last one has been carried <b>3 visits</b>. Bedside will put it at the top of your next Prep Packet — and nudge you the night before.</div>
+    <button class="btn ghost" onclick="toast('+ Add a question before your next visit — or let Bedside seed it from the flags.')">+ Add question</button>
+  </div>
+  <button class="btn primary" onclick="go('s-prep')">Build Prep Packet →</button>
+</section>
+
+<!-- ============ PREP PACKET ============ -->
+<section class="screen" id="s-prep">
+  <div class="packet">
+    <h3>Prep Packet — Next Visit</h3>
+    <div class="meta">AUTO-BUILT DEC 11 · FOR: PCP ANNUAL · JAN 8 2027 · HAND IT OVER OR READ IT</div>
+    <h5>Since I last saw you (Sep 14)</h5>
+    <ul>
+      <li>New injury: plantar fasciitis (left foot) — boot until Dec 25, cleared by podiatry</li>
+      <li>Med changes: <span class="mono">+ diclofenac gel · ▲ metformin 500→1000mg (Jun)</span></li>
+      <li>Symptoms: no new ones; foot pain 4/10 improving with boot</li>
+    </ul>
+    <h5>Current medications</h5>
+    <ul class="mono">
+      <li>metformin 1000mg BID</li>
+      <li>losartan 25mg daily</li>
+      <li>diclofenac gel topical PRN</li>
+      <li>ibuprofen 400mg PRN <span style="color:#9C352D">← flag below</span></li>
+    </ul>
+    <h5>Questions for today</h5>
+    <ul>
+      <li><b>Is the ibuprofen safe with my kidneys?</b> (water pill was stopped in March for high potassium)</li>
+      <li>Family heart history — does it affect healing? <span style="color:#8A6D2F">(carried 3 visits)</span></li>
+      <li>PT referral timeline if foot pain persists into January</li>
+    </ul>
+    <h5>What I need from you</h5>
+    <ul><li>Clearance to run — criteria in writing</li><li>Kidney panel re-check given the NSAID routine</li></ul>
+  </div>
+  <button class="btn primary" onclick="toast('Saved. Attached to your Jan 8 calendar invite — and a copy went to Maria (caregiver mode).')">Save & share with caregiver</button>
+  <div class="foot">Bedside prototype · personal notes, never medical advice<br>Audio is process-and-delete · consent stamped on every card</div>
+</section>
+</div>
+
+<nav>
+  <button class="on" id="n-record" onclick="go('s-record')"><span class="ic">●</span>Record</button>
+  <button id="n-card" onclick="go('s-card')"><span class="ic">🃏</span>Card</button>
+  <button id="n-diff" onclick="go('s-diff')"><span class="ic">⇄</span>Changed</button>
+  <button id="n-q" onclick="go('s-q')"><span class="ic">?</span>Questions</button>
+  <button id="n-prep" onclick="go('s-prep')"><span class="ic">📄</span>Prep</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));
+  const n=document.getElementById('n-'+id.split('-')[1]); if(n)n.classList.add('on');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function checkGate(){
+  const ok=document.getElementById('c1').checked&&document.getElementById('c2').checked;
+  document.getElementById('recBtn').disabled=!ok;
+}
+let recTimer=null;
+function startRec(){
+  const b=document.getElementById('recBtn');
+  b.textContent='● Recording… tap to stop'; b.style.background='var(--coral)'; b.style.color='#fff';
+  let t=0; recTimer=setInterval(()=>{t+=2;b.textContent='● Recording… '+fmt(t)+' — tap to stop';},1000);
+  b.onclick=()=>{clearInterval(recTimer);b.textContent='✓ Decoding visit…';b.style.background='var(--amber)';b.style.color='#33230A';b.onclick=null;
+    setTimeout(()=>{document.getElementById('doneCard').style.display='block';toast('Visit Card ready — 2 speakers, 31 medical terms matched.');},1400);};
+}
+function fmt(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+let toastTimer=null;
+function toast(msg){const t=document.getElementById('toast');t.innerHTML=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3200);}
+</script>
+</body>
+</html>
