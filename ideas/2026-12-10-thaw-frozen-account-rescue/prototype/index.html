@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thaw — The Frozen-Account Rescue Kit</title>
+<style>
+  :root{
+    --freeze:#0A1220; --panel:#12203A; --panel2:#182A4A;
+    --frost:#7DD3E8; --amber:#FFB454; --green:#3FB950;
+    --coral:#E5484D; --cream:#F4EEE2; --ink:#1A2233;
+    --text:#E8EEF7; --muted:#8FA3BF;
+    --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--freeze);color:var(--text);font-family:'Inter',-apple-system,'Segoe UI',Roboto,sans-serif;min-height:100vh;line-height:1.5}
+  .wrap{max-width:520px;margin:0 auto;padding:0 16px 120px}
+  header{padding:28px 0 8px;text-align:center}
+  h1{font-family:Georgia,'Times New Roman',serif;font-size:34px;letter-spacing:-.5px}
+  h1 .flake{color:var(--frost)}
+  .tag{color:var(--muted);font-size:14px;margin-top:6px}
+  /* countdown strip */
+  #strip{position:sticky;top:0;z-index:50;background:var(--panel);border:1px solid #22355C;border-radius:12px;margin:16px 0;padding:10px 14px;display:none;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  #strip .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+  #strip .val{font-family:var(--mono);font-size:15px;color:var(--amber);font-weight:700}
+  #strip .sep{width:1px;height:28px;background:#22355C}
+  /* screens */
+  .screen{display:none;animation:fade .35s ease}
+  .screen.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .card{background:var(--panel);border:1px solid #22355C;border-radius:16px;padding:20px;margin:14px 0}
+  .card h2{font-family:Georgia,serif;font-size:20px;margin-bottom:4px}
+  .card .sub{color:var(--muted);font-size:13px;margin-bottom:14px}
+  label.q{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+  .opts{display:grid;gap:8px}
+  .opt{background:var(--panel2);border:1px solid #2A3F6B;color:var(--text);border-radius:10px;padding:11px 14px;font-size:14px;text-align:left;cursor:pointer;transition:.15s}
+  .opt:hover{border-color:var(--frost)}
+  .opt.sel{border-color:var(--frost);background:#1B3050;box-shadow:0 0 0 1px var(--frost)}
+  .btn{display:block;width:100%;border:none;border-radius:12px;padding:15px;font-size:16px;font-weight:700;cursor:pointer;margin-top:18px;transition:.15s}
+  .btn.primary{background:var(--frost);color:#06222B}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.ghost{background:transparent;border:1px solid #2A3F6B;color:var(--muted);font-weight:500;font-size:14px;padding:11px}
+  .btn.amber{background:var(--amber);color:#3A2404}
+  .btn.green{background:var(--green);color:#04220C}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  /* verdict stamp */
+  .stamp{border:3px solid var(--frost);color:var(--frost);border-radius:14px;padding:18px;text-align:center;margin:18px 0;transform:rotate(-2deg);animation:stampIn .45s cubic-bezier(.2,1.6,.4,1)}
+  .stamp.coral{border-color:var(--coral);color:var(--coral)}
+  .stamp h3{font-family:var(--mono);font-size:22px;letter-spacing:.08em}
+  .stamp p{font-size:13px;color:var(--text);margin-top:6px}
+  @keyframes stampIn{from{transform:rotate(-2deg) scale(1.6);opacity:0}to{transform:rotate(-2deg) scale(1);opacity:1}}
+  .kv{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #1D3055;font-size:14px}
+  .kv:last-child{border:none}
+  .kv .k{color:var(--muted)}
+  .kv .v{font-family:var(--mono);font-size:13px;text-align:right}
+  .never{background:#2A1520;border:1px solid var(--coral);border-radius:10px;padding:12px 14px;margin-top:14px;font-size:13px}
+  .never b{color:var(--coral)}
+  /* ladder */
+  .rung{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid #1D3055;position:relative}
+  .rung:last-child{border:none}
+  .dot{width:14px;height:14px;border-radius:50%;background:#22355C;margin-top:5px;flex-shrink:0}
+  .rung.done .dot{background:var(--green)}
+  .rung.here .dot{background:var(--amber);box-shadow:0 0 0 5px rgba(255,180,84,.18)}
+  .rung .body{flex:1}
+  .rung .day{font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:.08em}
+  .rung h4{font-size:15px;margin:2px 0}
+  .rung p{font-size:13px;color:var(--muted)}
+  .rung .act{margin-top:8px}
+  .mini{display:inline-block;background:var(--panel2);border:1px solid #2A3F6B;color:var(--frost);border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer}
+  .mini:hover{border-color:var(--frost)}
+  /* log */
+  .logrow{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #1D3055;font-size:13px}
+  .logrow .ts{font-family:var(--mono);color:var(--frost);font-size:12px;white-space:nowrap;margin-top:2px}
+  .logrow .txt{flex:1}
+  .logrow .txt b{display:block;font-size:13px}
+  .logrow .txt span{color:var(--muted);font-size:12px}
+  .input,textarea.input{width:100%;background:var(--panel2);border:1px solid #2A3F6B;border-radius:10px;color:var(--text);padding:11px 13px;font-size:14px;font-family:inherit;margin-top:6px}
+  textarea.input{min-height:70px;resize:vertical}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  /* receipt */
+  .receipt{background:var(--cream);color:var(--ink);border-radius:4px;padding:22px 20px 30px;margin:18px 0;font-family:var(--mono);font-size:13px;position:relative;animation:fade .5s ease}
+  .receipt:before{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;background:radial-gradient(circle at 4px -2px,transparent 5px,var(--cream) 5px);background-size:12px 8px}
+  .receipt h3{font-family:Georgia,serif;font-size:19px;text-align:center;margin-bottom:2px}
+  .receipt .rc-sub{text-align:center;font-size:11px;letter-spacing:.14em;color:#6B6353;margin-bottom:14px}
+  .receipt .rline{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #C9BFA8}
+  .receipt .big{text-align:center;font-size:26px;font-weight:700;color:#1E6B33;margin:14px 0 4px}
+  .receipt .thawed{text-align:center;border:2px solid #1E6B33;color:#1E6B33;border-radius:8px;padding:6px;letter-spacing:.2em;font-weight:700;transform:rotate(-1.5deg);margin-top:12px}
+  .steps{display:flex;gap:6px;margin:18px 0 4px}
+  .steps div{flex:1;height:4px;border-radius:2px;background:#22355C}
+  .steps div.on{background:var(--frost)}
+  .navhint{text-align:center;color:var(--muted);font-size:12px;margin-top:10px}
+  .trust{font-size:12px;color:var(--muted);text-align:center;margin-top:14px}
+  .trust b{color:var(--frost)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="flake">❄</span> Thaw</h1>
+    <div class="tag">Your money is locked. Here's the way out — one step at a time.</div>
+  </header>
+
+  <div id="strip">
+    <div><div class="lbl">Rent due</div><div class="val" id="stripRent">Dec 11</div></div>
+    <div class="sep"></div>
+    <div><div class="lbl">Bank's window</div><div class="val">30+ days</div></div>
+    <div class="sep"></div>
+    <div><div class="lbl">Days left</div><div class="val" id="stripDays">D-1</div></div>
+  </div>
+
+  <!-- STEP 0: intake -->
+  <div class="screen active" id="s0">
+    <div class="card">
+      <h2>What happened?</h2>
+      <div class="sub">90 seconds. No bank login. No credentials — ever.</div>
+      <label class="q">1. What did the bank actually say?</label>
+      <div class="opts" data-q="said">
+        <button class="opt" data-v="review">"We've placed your account under review" — no reason given</button>
+        <button class="opt" data-v="suspicious">Suspicious activity / fraud flag on specific transactions</button>
+        <button class="opt" data-v="levy">Letters mention a levy, court order, or garnishment</button>
+        <button class="opt" data-v="noidea">No explanation at all — app just says "unavailable"</button>
+      </div>
+      <label class="q">2. Is this your main account (rent, paycheck, bills)?</label>
+      <div class="opts" data-q="main">
+        <button class="opt" data-v="yes">Yes — everything runs through it</button>
+        <button class="opt" data-v="no">No — it's a secondary account</button>
+      </div>
+      <label class="q">3. Anything due in the next 14 days?</label>
+      <div class="opts" data-q="due">
+        <button class="opt" data-v="rent">Rent / mortgage</button>
+        <button class="opt" data-v="bill">Bills or car payment</button>
+        <button class="opt" data-v="paycheck">A paycheck is about to land</button>
+        <button class="opt" data-v="none">Nothing urgent</button>
+      </div>
+      <button class="btn primary" id="decodeBtn" disabled>Decode my freeze</button>
+      <div class="trust">🔒 Thaw never asks for bank login, card numbers, or balances.<br><b>Document-based by design.</b></div>
+    </div>
+  </div>
+
+  <!-- STEP 1: verdict -->
+  <div class="screen" id="s1">
+    <div class="stamp" id="verdictStamp">
+      <h3 id="verdictTitle">FRAUD REVIEW</h3>
+      <p id="verdictSub">Algorithmic flag — most common type, usually reversible in 1–30 days.</p>
+    </div>
+    <div class="card">
+      <h2>What this means</h2>
+      <div class="kv"><span class="k">Realistic timeline</span><span class="v" id="vTimeline">1–30 days</span></div>
+      <div class="kv"><span class="k">Can the bank explain why?</span><span class="v" id="vExplain">Partially</span></div>
+      <div class="kv"><span class="k">Your highest-leverage move</span><span class="v" id="vMove">CFPB complaint (day 10–14)</span></div>
+      <div class="never" id="vNever"><b>NEVER:</b> close the account mid-review — it resets the process and can forfeit your deposit protections.</div>
+    </div>
+    <div class="card">
+      <h2>First move — right now</h2>
+      <div class="sub" id="firstMoveTxt">Call the number on the back of your card and ask for three things by name: the review reference number, the expected release window, and the executive office escalation path. Write all three down in your Evidence Log.</div>
+      <button class="btn primary" onclick="go(2)">Open the Evidence Log →</button>
+    </div>
+  </div>
+
+  <!-- STEP 2: evidence log -->
+  <div class="screen" id="s2">
+    <div class="card">
+      <h2>Evidence Log</h2>
+      <div class="sub">Every contact, timestamped. This dossier is what makes escalation work.</div>
+      <div id="logList"></div>
+      <label class="q" style="margin-top:16px">Log a new contact</label>
+      <div class="row2">
+        <select class="input" id="logType">
+          <option>📞 Phone call</option><option>💬 Chat</option><option>🏦 Branch visit</option><option>✉️ Email</option>
+        </select>
+        <input class="input" id="logRef" placeholder="Reference # (if given)">
+      </div>
+      <textarea class="input" id="logNote" placeholder="Who did you speak to? What did they promise?"></textarea>
+      <button class="btn amber" id="logAdd" style="margin-top:10px">＋ Add to log</button>
+    </div>
+    <div class="card">
+      <h2>Hardship triage — the clock</h2>
+      <div class="sub">Rent is due before the review ends. Here's the written-request pack:</div>
+      <button class="mini" onclick="alert('Demo: generates a rent-delay request letter pre-filled with your log dates — written beats called, because it creates the record.')">📄 Landlord delay letter</button>&nbsp;
+      <button class="mini" onclick="alert('Demo: employer HR direct-deposit change template — the freeze can lock payroll for 20–30 days at neobanks.')">📄 Paycheck redirect (HR)</button>&nbsp;
+      <button class="mini" onclick="alert('Demo: utility hardship notice template.')">📄 Utility hardship notice</button>
+      <div class="navhint">Priority order: shelter → food → utilities → everything else.</div>
+    </div>
+    <button class="btn primary" onclick="go(3)">Build my escalation ladder →</button>
+  </div>
+
+  <!-- STEP 3: ladder -->
+  <div class="screen" id="s3">
+    <div class="card">
+      <h2>Escalation Ladder</h2>
+      <div class="sub">Already scheduled. You don't figure this out while spiraling.</div>
+      <div class="rung done"><div class="dot"></div><div class="body"><div class="day">DAY 0 — DONE</div><h4>Branch + fraud desk call</h4><p>Reference number captured. Log entry filed.</p></div></div>
+      <div class="rung here"><div class="dot"></div><div class="body"><div class="day">DAY 3 — YOU ARE HERE</div><h4>Executive office letter</h4><p>Drafted from your log: "As of Dec 3–10 I have contacted…"</p><div class="act"><span class="mini" onclick="alert('Demo: executive-office letter pre-filled with every dated log entry. Review, sign, send certified.')">✍️ Draft from my log</span></div></div></div>
+      <div class="rung"><div class="dot"></div><div class="body"><div class="day">DAY 10–14</div><h4>CFPB complaint</h4><p>Banks must respond within 15 days. Pre-filled with your timeline.</p><div class="act"><span class="mini" onclick="alert('Demo: consumerfinance.gov/complaint fields pre-filled from the Evidence Log dossier.')">🏛️ Pre-fill CFPB form</span></div></div></div>
+      <div class="rung"><div class="dot"></div><div class="body"><div class="day">DAY 21+</div><h4>State AG / OCC complaint</h4><p>If the bank goes quiet after CFPB routing.</p></div></div>
+    </div>
+    <div class="card">
+      <h2>The Thaw Index <span style="font-size:11px;color:var(--amber)">· crowd data</span></h2>
+      <div class="kv"><span class="k">Wait passively → released</span><span class="v">23%</span></div>
+      <div class="kv"><span class="k">CFPB complaint filed → released ≤15d</span><span class="v" style="color:var(--green)">71% (n=412)</span></div>
+      <div class="kv"><span class="k">Median days, fraud review + ladder</span><span class="v">9 days</span></div>
+    </div>
+    <button class="btn green" onclick="go(4)">Simulate: account released 🎉</button>
+  </div>
+
+  <!-- STEP 4: receipt -->
+  <div class="screen" id="s4">
+    <div class="receipt">
+      <h3>THAW</h3>
+      <div class="rc-sub">FROZEN-ACCOUNT RESCUE RECEIPT</div>
+      <div class="rline"><span>FROZEN</span><span>Nov 18, 2026</span></div>
+      <div class="rline"><span>RELEASED</span><span>Dec 11, 2026</span></div>
+      <div class="rline"><span>LOGGED CONTACTS</span><span>4 calls · 1 branch · 2 emails</span></div>
+      <div class="rline"><span>ESCALATIONS</span><span>Exec office + CFPB</span></div>
+      <div class="rline"><span>RENT</span><span>covered via redirect ✓</span></div>
+      <div class="big">$4,212.18</div>
+      <div style="text-align:center;font-size:11px;color:#6B6353">restored &amp; verified</div>
+      <div class="thawed">THAWED · 23 DAYS</div>
+    </div>
+    <div class="navhint">Share this card — someone in your comments section is living this right now.</div>
+    <button class="btn ghost" onclick="location.reload()">↺ Run the demo again</button>
+  </div>
+
+  <div class="steps" id="steps"><div class="on"></div><div></div><div></div><div></div><div></div></div>
+</div>
+
+<script>
+const answers={};let step=0;
+document.querySelectorAll('.opts').forEach(g=>{
+  g.addEventListener('click',e=>{
+    const b=e.target.closest('.opt');if(!b)return;
+    g.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));
+    b.classList.add('sel');answers[g.dataset.q]=b.dataset.v;
+    document.getElementById('decodeBtn').disabled=!(answers.said&&answers.main&&answers.due);
+  });
+});
+document.getElementById('decodeBtn').onclick=()=>{
+  const levy=answers.said==='levy';
+  const stamp=document.getElementById('verdictStamp');
+  const t=document.getElementById('verdictTitle'),s=document.getElementById('verdictSub');
+  if(levy){stamp.classList.add('coral');t.textContent='LEVY / COURT ORDER';
+    s.textContent='Different universe — this is a legal matter, not a support ticket. Some funds may be gone.';
+    document.getElementById('vTimeline').textContent='Varies — legal clock';
+    document.getElementById('vExplain').textContent='Yes — via the court';
+    document.getElementById('vMove').textContent='Consumer law attorney NOW';
+    document.getElementById('vNever').innerHTML='<b>NEVER:</b> assume bank support can fix this — they usually can\'t. Request the levy documents and contact legal aid.';
+    document.getElementById('firstMoveTxt').textContent='Ask the bank for copies of the levy/court order and the creditor name. Then contact a consumer-protection attorney or legal aid — many offer free consultations. Thaw still builds your log; the ladder changes.';
+  }else{
+    stamp.classList.remove('coral');t.textContent=answers.said==='noidea'?'FROZEN — UNEXPLAINED':'FRAUD REVIEW';
+    s.textContent=answers.said==='noidea'?'Silent lock — treat it as fraud review until the bank says otherwise.':'Algorithmic flag — most common type, usually reversible in 1–30 days.';
+    document.getElementById('vTimeline').textContent='1–30 days';
+    document.getElementById('vExplain').textContent=answers.said==='suspicious'?'Partially':'No (SAR confidentiality)';
+    document.getElementById('vMove').textContent='CFPB complaint (day 10–14)';
+  }
+  if(answers.main==='yes'||answers.due==='rent'||answers.due==='paycheck')document.getElementById('strip').style.display='flex';
+  go(1);
+};
+const seedLog=[
+  {ts:'Dec 3 · 9:14a',type:'📞 Phone call',txt:'<b>Fraud desk — ref #FR-88213</b><span>"Review may take 30+ days." No release date given.</span>'},
+  {ts:'Dec 5 · 2:02p',type:'💬 Chat',txt:'<b>Chat rep "Dana"</b><span>Said documents "may be requested." Asked for executive office — transferred, no call back.</span>'},
+];
+let log=[...seedLog];
+function renderLog(){
+  document.getElementById('logList').innerHTML=log.map(l=>
+    `<div class="logrow"><div class="ts">${l.ts}</div><div class="txt"><b>${l.type}${l.ref?' · '+l.ref:''}</b><span>${l.note}</span></div></div>`).join('');
+}
+document.getElementById('logAdd').onclick=()=>{
+  const note=document.getElementById('logNote').value.trim();if(!note)return;
+  const d=new Date();
+  log.push({ts:d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' · '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}),
+    type:document.getElementById('logType').value,ref:document.getElementById('logRef').value.trim(),note});
+  document.getElementById('logNote').value='';document.getElementById('logRef').value='';renderLog();
+};
+renderLog();
+function go(n){
+  step=n;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('s'+n).classList.add('active');
+  document.querySelectorAll('#steps div').forEach((d,i)=>d.classList.toggle('on',i<=n));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+</body>
+</html>
