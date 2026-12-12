@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StayShield — STR Damage-Claim Defense Kit</title>
+<style>
+  :root{
+    --ink:#0E1621; --panel:#182432;
+    --panel2:#203044; --line:#2B3D52; --txt:#E2EAF4; --muted:#8CA0B8;
+    --shield:#4FA3E3; --good:#3FA46A; --warn:#E9A83C; --bad:#E5544B;
+    --paper:#F5F1E8;
+    --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+    --serif:Georgia,'Times New Roman',serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--ink);color:var(--txt);font-family:'Inter',-apple-system,'Segoe UI',Roboto,sans-serif;min-height:100vh;line-height:1.55}
+  .wrap{max-width:540px;margin:0 auto;padding:0 16px 120px}
+  header{padding:26px 0 4px;text-align:center}
+  h1{font-family:var(--serif);font-size:31px;letter-spacing:-.5px}
+  h1 .sh{color:var(--shield)}
+  .tag{color:var(--muted);font-size:13px;margin-top:5px}
+  .badge{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--shield);border:1px solid var(--shield);border-radius:20px;padding:2px 10px;margin-top:10px}
+  nav{position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:60}
+  nav button{background:none;border:none;color:var(--muted);font-size:11.5px;font-weight:600;padding:8px 12px;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+  nav button .ic{font-size:19px}
+  nav button.on{color:var(--shield);background:var(--panel2)}
+  .screen{display:none;animation:fade .3s ease}
+  .screen.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}
+  .card h2{font-family:var(--serif);font-size:19px;margin-bottom:2px}
+  .card .sub{color:var(--muted);font-size:12.5px;margin-bottom:12px}
+  .btn{display:block;width:100%;border:none;border-radius:12px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;margin-top:14px;transition:.15s}
+  .btn.primary{background:var(--shield);color:#06121E}
+  .btn.primary:hover{filter:brightness(1.1)}
+  .btn.good{background:var(--good);color:#04170B}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--muted);font-weight:500;font-size:13px;padding:11px}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  /* shield */
+  .staymeta{font-family:var(--mono);font-size:11px;color:var(--muted);background:var(--panel2);border-radius:10px;padding:8px 12px;margin-bottom:12px}
+  .room{display:flex;align-items:center;gap:12px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;cursor:pointer;transition:.15s}
+  .room:hover{border-color:var(--shield)}
+  .room .ric{font-size:22px;width:30px;text-align:center}
+  .room .rname{flex:1;font-size:14.5px;font-weight:600}
+  .room .rstat{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+  .room.done{border-color:var(--good)}
+  .room.done .rstat{color:var(--good)}
+  .vault{display:flex;gap:10px;margin-top:12px}
+  .vbox{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .vbox .n{font-family:var(--mono);font-size:21px;color:var(--shield);font-weight:700}
+  .vbox .l{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+  .hashline{font-family:var(--mono);font-size:10px;color:var(--muted);word-break:break-all;margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+  .photo{display:flex;gap:10px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:12.5px;animation:fade .3s}
+  .photo .thumb{width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,#2A4A66,#1B2E42);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+  .photo .pm{flex:1}
+  .photo .pt{font-family:var(--mono);font-size:10px;color:var(--muted)}
+  .photo .stamp{font-family:var(--mono);font-size:9px;color:var(--good);border:1px solid var(--good);border-radius:6px;padding:1px 6px;transform:rotate(-2deg)}
+  /* defend */
+  .claimpick{display:block;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;cursor:pointer;color:var(--txt);font-size:13.5px;transition:.15s}
+  .claimpick:hover{border-color:var(--bad)}
+  .claimpick .amt{font-family:var(--mono);color:var(--bad);font-weight:700}
+  .claimpick .from{color:var(--muted);font-size:11.5px;margin-top:2px}
+  .claimdoc{background:var(--paper);color:#2A2F38;border-radius:14px;padding:18px;margin:14px 0;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+  .claimdoc .hdr{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #D8CFBC;padding-bottom:8px;margin-bottom:10px}
+  .claimdoc h3{font-family:var(--serif);font-size:17px}
+  .claimdoc .amt{font-family:var(--mono);font-size:22px;color:#B03A2E;font-weight:700}
+  .claimdoc p{font-size:13px;margin:6px 0}
+  .claimdoc .msg{background:#FDFBF5;border-left:3px solid var(--bad);padding:8px 12px;border-radius:0 8px 8px 0;font-size:12.5px;font-style:italic;margin-top:8px}
+  .flag{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .flag:last-child{border:none}
+  .flag .fi{font-size:16px;width:22px;text-align:center;flex-shrink:0}
+  .flag .fx{flex:1}
+  .flag .ft{font-weight:600}
+  .flag .fd{color:var(--muted);font-size:12px}
+  .flag.bad .fi{color:var(--bad)} .flag.good .fi{color:var(--good)} .flag.warn .fi{color:var(--warn)}
+  .match{background:#12291C;border:1px solid var(--good);border-radius:12px;padding:12px 14px;margin:10px 0;font-size:13px}
+  .match b{color:var(--good)}
+  .match .mh{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px;word-break:break-all}
+  .draft{background:#101B28;border:1px solid var(--shield);border-radius:14px;padding:16px;margin:12px 0;font-size:13px;white-space:pre-wrap;font-family:var(--mono);line-height:1.6;min-height:60px}
+  .draft .caret{display:inline-block;width:8px;background:var(--shield);animation:blink 1s steps(1) infinite;height:14px;vertical-align:-2px}
+  @keyframes blink{50%{opacity:0}}
+  .ladder{counter-reset:step}
+  .rung{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .rung:last-child{border:none}
+  .rung .num{counter-increment:step;flex-shrink:0;width:26px;height:26px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;color:var(--shield)}
+  .rung .num::before{content:counter(step)}
+  .rung .rt{font-weight:600;font-size:13.5px}
+  .rung .rd{color:var(--muted);font-size:12px}
+  .rung .when{font-family:var(--mono);font-size:10px;color:var(--warn);margin-top:2px}
+  .note{font-size:11.5px;color:var(--muted);text-align:center;margin-top:10px}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Stay<span class="sh">Shield</span> 🛡️</h1>
+    <div class="tag">Guest-side damage-claim defense for short-term rentals</div>
+    <div class="badge">DEMO · SAMPLE DATA</div>
+  </header>
+
+  <!-- ============ SHIELD ============ -->
+  <section id="sc-shield" class="screen active">
+    <div class="card">
+      <h2>📸 Check-in Shield</h2>
+      <div class="sub">90 seconds now = an unbeatable dispute later. Tap each room to capture timestamped evidence.</div>
+      <div class="staymeta">STAY #A4F29C · Palms Retreat #42 · Tampa, FL · Check-in Dec 12, 2:00 PM · Guest: you</div>
+      <div id="rooms"></div>
+      <div class="vault">
+        <div class="vbox"><div class="n" id="vcount">0</div><div class="l">Photos</div></div>
+        <div class="vbox"><div class="n" id="vrooms">0/6</div><div class="l">Rooms</div></div>
+        <div class="vbox"><div class="n" id="vhash">—</div><div class="l">Chain</div></div>
+      </div>
+      <div class="hashline" id="hashline">vault hash chain: awaiting first capture…</div>
+      <button class="btn good hidden" id="btnFinish" onclick="finishShield()">✓ Walkthrough complete — vault sealed</button>
+    </div>
+    <div class="card">
+      <h2>🧳 Checkout pass (30 sec)</h2>
+      <div class="sub">Reverse sweep confirms nothing you broke. Skipped in demo.</div>
+      <button class="btn ghost" disabled>Run checkout sweep (demo)</button>
+    </div>
+  </section>
+
+  <!-- ============ DEFEND ============ -->
+  <section id="sc-defend" class="screen">
+    <div class="card" id="claimInbox">
+      <h2>📨 Claim inbox</h2>
+      <div class="sub">A damage demand just landed. Pick one to run the defense workflow (sample claims from real Reddit-style threads):</div>
+      <button class="claimpick" onclick="loadClaim(0)">
+        <span class="amt">$2,400</span> — "Red wine stain on living-room rug"
+        <div class="from">Host: "Barbara" · filed 6 days after checkout · via platform resolution</div>
+      </button>
+      <button class="claimpick" onclick="loadClaim(1)">
+        <span class="amt">$50,000</span> — "Running faucet / water damage"
+        <div class="from">Host: management co. · filed 2 days after checkout · via platform resolution</div>
+      </button>
+      <button class="claimpick" onclick="loadClaim(2)">
+        <span class="amt">$180</span> — "Broken TV remote" — pay me on Zelle
+        <div class="from">Host: "Barbara" · filed same day · OFF-PLATFORM demand</div>
+      </button>
+    </div>
+
+    <div id="claimView" class="hidden">
+      <div class="claimdoc">
+        <div class="hdr"><h3 id="cdTitle"></h3><div class="amt" id="cdAmt"></div></div>
+        <p id="cdMeta" style="font-family:var(--mono);font-size:11px;color:#6B7280"></p>
+        <div class="msg" id="cdMsg"></div>
+      </div>
+
+      <div class="card">
+        <h2>🚩 Red-flag audit</h2>
+        <div class="sub">Automatic checks against known dispute levers</div>
+        <div id="flags"></div>
+      </div>
+
+      <div class="card">
+        <h2>🔍 Evidence match</h2>
+        <div class="sub">Your StayShield vault vs. the claim</div>
+        <div id="matches"></div>
+      </div>
+
+      <button class="btn primary" id="btnDraft" onclick="genDraft()">✍️ Generate reply to resolution team</button>
+      <div class="draft hidden" id="draftBox"></div>
+      <button class="btn good hidden" id="btnLadder" onclick="go('playbook')">See escalation ladder →</button>
+    </div>
+  </section>
+
+  <!-- ============ PLAYBOOK ============ -->
+  <section id="sc-playbook" class="screen">
+    <div class="card">
+      <h2>🪜 Escalation ladder</h2>
+      <div class="sub">Every rung, in order, with timelines. Stop when you win.</div>
+      <div class="ladder">
+        <div class="rung"><div class="num"></div><div><div class="rt">Platform resolution center</div><div class="rd">Submit StayShield's drafted reply + evidence packet. Demand itemized invoices, dated photos, and proof damage post-dates your stay.</div><div class="when">NOW — usually 3–10 business days</div></div></div>
+        <div class="rung"><div class="num"></div><div><div class="rt">Card issuer dispute</div><div class="rd">If charged anyway: file a dispute with your bank. StayShield exports a bank-ready PDF: timeline, evidence hashes, correspondence log.</div><div class="when">After platform denies — typically within 60–120 days of charge</div></div></div>
+        <div class="rung"><div class="num"></div><div><div class="rt">Consumer protection</div><div class="rd">FTC complaint + state AG. Pre-filled forms. Platforms respond faster to regulatory touch than to angry emails.</div><div class="when">Parallel track, free</div></div></div>
+        <div class="rung"><div class="num"></div><div><div class="rt">Small claims / attorney</div><div class="rd">Only when the amount justifies it. StayShield's packet doubles as a demand-letter exhibit. The app tells you when it's NOT worth it.</div><div class="when">Last resort</div></div></div>
+      </div>
+      <div class="note">StayShield is not a law firm. This is organized paperwork, not legal advice.</div>
+    </div>
+    <div class="card">
+      <h2>⚡ Golden rules</h2>
+      <div class="sub">The folklore of every r/AirBnB dispute thread, codified:</div>
+      <div class="flag bad"><div class="fi">🚫</div><div class="fx"><div class="ft">Never pay off-platform</div><div class="fd">Zelle/Venmo/"just transfer me" demands bypass all protections. Screenshot and report through the platform.</div></div></div>
+      <div class="flag warn"><div class="fi">🧾</div><div class="fx"><div class="ft">Always demand itemized proof</div><div class="fd">Invoice, photos with timestamps, and the age/condition of the item. "Trust me" is not evidence.</div></div></div>
+      <div class="flag good"><div class="fi">📸</div><div class="fx"><div class="ft">Shield at check-in, always</div><div class="fd">The 90-second walkthrough is the single highest-ROI habit in renting anything temporarily.</div></div></div>
+    </div>
+  </section>
+</div>
+
+<nav>
+  <button class="on" id="nav-shield" onclick="go('shield')"><span class="ic">📸</span>Shield</button>
+  <button id="nav-defend" onclick="go('defend')"><span class="ic">🛡️</span>Defend</button>
+  <button id="nav-playbook" onclick="go('playbook')"><span class="ic">🪜</span>Playbook</button>
+</nav>
+
+<script>
+const ROOMS=[
+  {ic:'🛋️',name:'Living room',photos:['Pre-existing stain, corner rug','Chip on coffee table']},
+  {ic:'🍳',name:'Kitchen',photos:['Chipped countertop edge','Dishwasher door dent']},
+  {ic:'🛏️',name:'Master bedroom',photos:['Frayed headboard edge']},
+  {ic:'🛁',name:'Bathroom',photos:['Slow drain, noted at check-in']},
+  {ic:'📺',name:'TV / electronics',photos:['Remote works — tested on camera']},
+  {ic:'🚪',name:'Entry / extras',photos:['Welcome drawer as-found']},
+];
+let vault=[],chainPrev=null,sealed=false;
+
+function renderRooms(){
+  const el=document.getElementById('rooms');el.innerHTML='';
+  ROOMS.forEach((r,i)=>{
+    const done=r.captured;
+    const d=document.createElement('div');
+    d.className='room'+(done?' done':'');
+    d.innerHTML=`<div class="ric">${r.ic}</div><div class="rname">${r.name}</div><div class="rstat">${done?'✓ '+r.photos.length+' photo'+(r.photos.length>1?'s':'')+' · sealed':'tap to capture →'}</div>`;
+    d.onclick=()=>capture(i);
+    el.appendChild(d);
+  });
+}
+function fakeHash(seed){let h=0;const s=seed+Date.now();for(let i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))>>>0}return ('sha256:'+h.toString(16).padStart(8,'0')+Math.abs(Math.sin(h)*1e8|0).toString(16)).slice(0,24);}
+function capture(i){
+  if(sealed||ROOMS[i].captured)return;
+  const r=ROOMS[i];r.captured=true;
+  const now=new Date();
+  const ts=now.toISOString().replace('T',' ').slice(0,16)+' UTC';
+  r.photos.forEach(p=>{
+    const hash=fakeHash(p);
+    vault.push({room:r.name,desc:p,ts,hash});
+    chainPrev=hash;
+  });
+  renderRooms();updateVault();
+  const list=document.getElementById('vaultList')||(()=>{const c=document.createElement('div');c.id='vaultList';document.getElementById('rooms').after(c);return c;})();
+  const last=vault[vault.length-1];
+  list.insertAdjacentHTML('afterbegin',`<div class="photo"><div class="thumb">${r.ic}</div><div class="pm"><b>${last.desc}</b><div class="pt">${r.name} · ${last.ts}</div></div><div class="stamp">✓ SEALED</div></div>`);
+}
+function updateVault(){
+  const done=ROOMS.filter(r=>r.captured).length;
+  document.getElementById('vcount').textContent=vault.length;
+  document.getElementById('vrooms').textContent=done+'/'+ROOMS.length;
+  document.getElementById('vhash').textContent=chainPrev?chainPrev.slice(7,13)+'…':'—';
+  document.getElementById('hashline').textContent=chainPrev?('vault hash chain: '+chainPrev+' (each capture extends the chain — tamper-evident)'):'vault hash chain: awaiting first capture…';
+  if(done===ROOMS.length&&!sealed){document.getElementById('btnFinish').classList.remove('hidden')}
+}
+function finishShield(){sealed=true;renderRooms();document.getElementById('btnFinish').textContent='✓ Vault sealed — '+vault.length+' photos, hash-chain intact';document.getElementById('btnFinish').disabled=true;}
+
+const CLAIMS=[
+ {title:'"Red wine stain on living-room rug"',amt:'$2,400',meta:'Filed Dec 18 · 6 days after checkout · Channel: platform resolution center',
+  msg:'"The guest clearly damaged my vintage Persian rug. I\'m charging $2,400 for professional restoration. Pay via the resolution center or I\'ll take it up with Airbnb."',
+  flags:[
+    {t:'bad',f:'Filed 6 days after checkout',d:'No check-out inspection at departure. Damage window is unprovable — your check-in photos cover it.'},
+    {t:'bad',f:'No itemized invoice attached',d:'Demand the restoration quote, the rug\'s age and purchase records, and dated photos. "Vintage" claims need depreciation math.'},
+    {t:'warn',f:'No check-out photos provided',d:'Host must show the rug clean/stain-free at check-out to prove post-stay causation.'},
+    {t:'good',f:'On-platform channel',d:'Routed through the resolution center — protected process, evidence rules apply.'},
+  ],
+  matches:[{txt:'Your vault contains a timestamped photo of a <b>pre-existing stain, corner of the living-room rug</b>, captured at check-in (Dec 12, 2:04 PM) — 6 days before this claim.',hash:'sha256:a91f…c4e2 · chain-verified'}],
+  draft:`To the Resolution Team,
+
+Thank you for reviewing this claim. I dispute the $2,400 charge in full, on the following grounds:
+
+1. PRE-EXISTING CONDITION. I completed a timestamped check-in walkthrough on Dec 12 at 2:00 PM. My evidence vault contains a photograph of an existing stain in the corner of the living-room rug, captured at 2:04 PM — prior to my stay. Hash-chain verified: sha256:a91f…c4e2.
+
+2. NO CHECK-OUT INSPECTION. The claim was filed on Dec 18, six days after my departure. I was not given a check-out inspection or opportunity to respond on-site.
+
+3. NO ITEMIZED PROOF. I have requested, and have not received: (a) an itemized restoration invoice, (b) dated photographs of the rug pre- and post-alleged-damage, (c) records establishing the rug's age, value, and condition, which would also establish applicable depreciation.
+
+Until items 1–3 are provided with verifiable evidence, I do not accept this claim. I am happy to cooperate through the standard resolution process.
+
+Regards,
+[Guest] — evidence packet attached (N photos, timestamped, hash-chained)`},
+ {title:'"Running faucet / water damage"',amt:'$50,000',meta:'Filed Dec 15 · 2 days after checkout · Channel: platform resolution center',
+  msg:'"Our contractor found significant water damage from a faucet your party left running. Total remediation: $50,000. We expect full reimbursement."',
+  flags:[
+    {t:'bad',f:'Contractor quote not attached',d:'A $50k claim requires itemized contractor invoices, scope of work, and photos. A number in a message is not evidence.'},
+    {t:'bad',f:'Causation unproven',d:'A "running faucet" discovered 2 days later could originate from fixture failure, prior guests, or hidden plumbing. Demand the contractor\'s timeline and inspection report.'},
+    {t:'warn',f:'Depreciation applies',d:'Even genuine damage is valued net of depreciation and betterment — flooring and subflooring have service lives.'},
+    {t:'good',f:'Escalation ready',d:'At this amount, a card-issuer dispute + FTC complaint are strongly justified if the platform sides without itemized proof.'},
+  ],
+  matches:[{txt:'Your vault shows the <b>bathroom drain was already slow at check-in</b> (noted Dec 12, 2:11 PM) — consistent with pre-existing plumbing issues in the unit.',hash:'sha256:77b3…0f1a · chain-verified'}],
+  draft:`To the Resolution Team,
+
+I dispute the $50,000 water-damage claim in full and request the following before any determination:
+
+1. The contractor's itemized invoice and scope of work.
+2. The inspection report establishing when and where the damage originated, and why it is attributable to my stay rather than fixture failure or pre-existing conditions.
+3. Dated photographs taken at check-out showing the damage, and photographs establishing the condition of the unit at check-in.
+4. Depreciation analysis for affected materials.
+
+My own records: I completed a timestamped check-in walkthrough (Dec 12, 2:00 PM). My vault documents a slow bathroom drain already present at check-in (sha256:77b3…0f1a), indicating pre-existing plumbing conditions in the unit.
+
+A claim of this magnitude requires commensurate proof. I look forward to receiving the documentation listed above.
+
+Regards,
+[Guest]`},
+ {title:'"Broken TV remote" — pay on Zelle',amt:'$180',meta:'Filed same day · Channel: OFF-PLATFORM (Zelle demand)',
+  msg:'"Someone broke the TV remote. It\'s $180 to replace. Just Zelle me directly and we won\'t bother Airbnb with it."',
+  flags:[
+    {t:'bad',f:'Off-platform payment demand',d:'"Pay me on Zelle and we\'ll skip the platform" bypasses every protection — for both sides. It is also a documented scam pattern. Do NOT pay. Report the demand through the platform.'},
+    {t:'bad',f:'No evidence of your involvement',d:'The remote worked at check-in — you tested it on video and it\'s in your vault.'},
+    {t:'good',f:'You have video proof',d:'Your check-in capture includes the remote being tested on camera.'},
+  ],
+  matches:[{txt:'Your vault contains <b>"Remote works — tested on camera"</b> from check-in (Dec 12, 2:15 PM), plus a photo of the remote in the TV/electronics room.',hash:'sha256:e02d…9b77 · chain-verified'}],
+  draft:`To the Resolution Team,
+
+The host has demanded $180 for a TV remote via Zelle, explicitly asking to move the request off-platform. I am reporting this off-platform payment demand as it violates platform policy.
+
+I dispute any responsibility for the remote. My check-in evidence vault (timestamped, hash-chained) includes a video test confirming the remote was fully functional at check-in on Dec 12 at 2:15 PM.
+
+I request that this matter be handled exclusively through the platform's resolution process, and that the off-platform payment demand be reviewed under your policies.
+
+Regards,
+[Guest]`},
+];
+let cur=-1;
+function loadClaim(i){
+  cur=i;const c=CLAIMS[i];
+  document.getElementById('claimInbox').classList.add('hidden');
+  document.getElementById('claimView').classList.remove('hidden');
+  document.getElementById('cdTitle').textContent=c.title;
+  document.getElementById('cdAmt').textContent=c.amt;
+  document.getElementById('cdMeta').textContent=c.meta;
+  document.getElementById('cdMsg').textContent=c.msg;
+  const fx=document.getElementById('flags');fx.innerHTML='';
+  c.flags.forEach(f=>{
+    const ic=f.t==='bad'?'🚩':f.t==='warn'?'⚠️':'✅';
+    fx.insertAdjacentHTML('beforeend',`<div class="flag ${f.t}"><div class="fi">${ic}</div><div class="fx"><div class="ft">${f.f}</div><div class="fd">${f.d}</div></div></div>`);
+  });
+  const mx=document.getElementById('matches');mx.innerHTML='';
+  c.matches.forEach(m=>{
+    mx.insertAdjacentHTML('beforeend',`<div class="match">🔗 <b>Vault match found.</b> ${m.txt}<div class="mh">${m.hash}</div></div>`);
+  });
+  document.getElementById('btnDraft').classList.remove('hidden');
+  document.getElementById('draftBox').classList.add('hidden');
+  document.getElementById('btnLadder').classList.add('hidden');
+}
+function genDraft(){
+  const box=document.getElementById('draftBox');
+  box.classList.remove('hidden');
+  document.getElementById('btnDraft').disabled=true;
+  const text=CLAIMS[cur].draft;
+  let i=0;box.textContent='';
+  const caret=document.createElement('span');caret.className='caret';
+  const iv=setInterval(()=>{
+    i+=3;box.textContent=text.slice(0,i);box.appendChild(caret);
+    if(i>=text.length){clearInterval(iv);caret.remove();document.getElementById('btnLadder').classList.remove('hidden');}
+  },12);
+}
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));
+  document.getElementById('sc-'+id).classList.add('active');
+  document.getElementById('nav-'+id).classList.add('on');
+  window.scrollTo({top:0});
+}
+renderRooms();
+</script>
+</body>
+</html>
