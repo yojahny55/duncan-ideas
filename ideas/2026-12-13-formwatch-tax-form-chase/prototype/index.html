@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FormWatch — The Tax-Form Chase Tracker</title>
+<style>
+  :root{
+    --ink:#12100C; --panel:#1D1A14; --panel2:#282318; --line:#3A3322;
+    --txt:#F0EADc; --muted:#A79B80;
+    --good:#3FB950; --warn:#FFB454; --bad:#E5484D; --cyan:#5CC8FF;
+    --cream:#F4EEE2;
+    --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+    --serif:Georgia,'Times New Roman',serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--ink);color:var(--txt);font-family:'Inter',-apple-system,'Segoe UI',Roboto,sans-serif;min-height:100vh;line-height:1.55}
+  .wrap{max-width:560px;margin:0 auto;padding:0 16px 130px}
+  header{padding:26px 0 4px;text-align:center}
+  h1{font-family:var(--serif);font-size:31px;letter-spacing:-.5px}
+  h1 .fw{color:var(--warn)}
+  .tag{color:var(--muted);font-size:13px;margin-top:5px}
+  .badge{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--warn);border:1px solid var(--warn);border-radius:20px;padding:2px 10px;margin-top:10px}
+  nav{position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:1px solid var(--line);display:flex;justify-content:center;gap:2px;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:60}
+  nav button{background:none;border:none;color:var(--muted);font-size:11px;font-weight:600;padding:8px 10px;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+  nav button .ic{font-size:19px}
+  nav button.on{color:var(--warn);background:var(--panel2)}
+  .screen{display:none;animation:fade .3s ease}
+  .screen.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}
+  .card h2{font-family:var(--serif);font-size:19px;margin-bottom:2px}
+  .card .sub{color:var(--muted);font-size:12.5px;margin-bottom:12px}
+  .btn{display:block;width:100%;border:none;border-radius:12px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;margin-top:14px;transition:.15s}
+  .btn.primary{background:var(--warn);color:#1A1206}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.cyan{background:var(--cyan);color:#06131C}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--muted);font-weight:500;font-size:13px;padding:11px}
+  .mono{font-family:var(--mono)}
+
+  /* readiness meter */
+  .meter{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:14px 0}
+  .meter .big{font-family:var(--serif);font-size:26px}
+  .meter .big b{color:var(--warn)}
+  .bar{height:12px;background:#0D0B07;border-radius:8px;overflow:hidden;margin:12px 0 6px;display:flex}
+  .bar .seg-in{background:var(--good);height:100%}
+  .bar .seg-late{background:var(--bad);height:100%;animation:pulse 1.6s infinite}
+  @keyframes pulse{50%{opacity:.55}}
+  .meter .note{font-size:12.5px;color:var(--muted)}
+  .meter .note b{color:var(--bad);font-family:var(--mono)}
+
+  /* form board */
+  .form-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0;display:flex;align-items:center;gap:14px;position:relative}
+  .env{width:44px;height:32px;border-radius:4px;background:var(--cream);position:relative;flex-shrink:0}
+  .env::before{content:'';position:absolute;inset:0;border-radius:4px;background:
+    linear-gradient(115deg,transparent 48%,#D8CDB4 49%,#D8CDB4 51%,transparent 52%),
+    linear-gradient(245deg,transparent 48%,#D8CDB4 49%,#D8CDB4 51%,transparent 52%)}
+  .env.st-late::after,.env.st-missed::after{content:'';position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%}
+  .env.st-late::after{background:var(--bad)}
+  .env.st-missed::after{background:var(--bad);animation:pulse 1.2s infinite}
+  .env.st-track::after{content:'';position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:var(--good)}
+  .env.st-due::after{content:'';position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:var(--warn)}
+  .env.st-in::after{content:'✓';position:absolute;top:-5px;right:-5px;width:16px;height:16px;border-radius:50%;background:var(--good);color:#04170B;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .fc-mid{flex:1;min-width:0}
+  .fc-name{font-weight:700;font-size:14.5px}
+  .fc-meta{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:2px}
+  .lamp{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.06em;border-radius:6px;padding:4px 8px;flex-shrink:0}
+  .lamp.track{color:var(--good);border:1px solid var(--good)}
+  .lamp.due{color:var(--warn);border:1px solid var(--warn)}
+  .lamp.late{color:var(--bad);border:1px solid var(--bad);animation:pulse 1.6s infinite}
+  .lamp.missed{color:#fff;background:var(--bad);border:1px solid var(--bad)}
+  .lamp.in{color:var(--good);background:rgba(63,185,80,.12);border:1px solid var(--good)}
+  .fc-chase{margin-top:8px}
+  .fc-chase button{background:none;border:1px solid var(--bad);color:var(--bad);font-family:var(--mono);font-size:10.5px;font-weight:700;border-radius:8px;padding:5px 10px;cursor:pointer}
+  .fc-chase button:hover{background:rgba(229,72,77,.12)}
+
+  /* chase ladder */
+  .rung{border:1px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden;background:var(--panel)}
+  .rung-head{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer}
+  .rung-num{font-family:var(--mono);font-size:11px;font-weight:800;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);color:var(--muted);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .rung.done .rung-num{border-color:var(--good);color:var(--good)}
+  .rung.here .rung-num{border-color:var(--warn);color:var(--warn);background:rgba(255,180,84,.1)}
+  .rung.unlock .rung-num{border-color:var(--cyan);color:var(--cyan);background:rgba(92,200,255,.1)}
+  .rung-title{flex:1;font-weight:700;font-size:14px}
+  .rung-tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.07em;color:var(--muted)}
+  .here .rung-tag{color:var(--warn)}
+  .unlock .rung-tag{color:var(--cyan)}
+  .rung-body{display:none;padding:0 16px 16px 58px;font-size:13px;color:var(--muted)}
+  .rung.open .rung-body{display:block}
+  .rung-body .paper{background:var(--cream);color:#241E12;border-radius:10px;padding:12px 14px;font-family:var(--mono);font-size:11.5px;margin-top:10px;position:relative}
+  .rung-body .paper::after{content:'';position:absolute;bottom:-6px;left:0;right:0;height:6px;
+    background:linear-gradient(-45deg,transparent 3px,var(--cream) 0) 0 0/8px 8px repeat-x;transform:scaleY(-1)}
+  .rung-body .cost{margin-top:10px;font-size:12px}
+  .rung-body .cost b{color:var(--bad)}
+  .rung.unlock{border-color:var(--cyan);box-shadow:0 0 22px rgba(92,200,255,.12)}
+  .here-marker{font-family:var(--mono);font-size:9px;font-weight:800;letter-spacing:.1em;color:var(--warn);border:1px dashed var(--warn);border-radius:6px;padding:2px 6px}
+
+  /* wrong form */
+  .wf{border-left:3px solid var(--cyan);padding-left:14px;margin:14px 0}
+  .wf .src{font-weight:700;font-size:14px}
+  .wf .form{font-family:var(--mono);font-size:12px;color:var(--cyan);margin:3px 0}
+  .wf .why{font-size:12.5px;color:var(--muted)}
+
+  /* index chart */
+  .ix-row{display:flex;align-items:center;gap:10px;margin:10px 0}
+  .ix-name{width:120px;font-size:12px;font-weight:600;flex-shrink:0}
+  .ix-bar{flex:1;height:16px;background:#0D0B07;border-radius:6px;overflow:hidden;position:relative}
+  .ix-fill{height:100%;background:linear-gradient(90deg,var(--good),var(--warn));border-radius:6px}
+  .ix-val{font-family:var(--mono);font-size:10.5px;color:var(--muted);width:86px;text-align:right;flex-shrink:0}
+
+  /* receipt */
+  .receipt{background:var(--cream);color:#241E12;border-radius:12px 12px 0 0;padding:20px 18px 26px;font-family:var(--mono);font-size:12.5px;position:relative;margin-top:14px}
+  .receipt::after{content:'';position:absolute;bottom:-8px;left:0;right:0;height:8px;
+    background:linear-gradient(45deg,var(--ink) 25%,transparent 25%) 0 0/10px 10px,
+               linear-gradient(-45deg,var(--ink) 25%,transparent 25%) 0 0/10px 10px}
+  .receipt h3{font-family:var(--mono);font-size:13px;letter-spacing:.1em;text-align:center;margin-bottom:12px}
+  .receipt .row{display:flex;justify-content:space-between;padding:3px 0}
+  .receipt .row b{font-weight:800}
+  .receipt .stamp{position:absolute;top:14px;right:10px;transform:rotate(9deg);border:2.5px solid var(--good);color:#1E7A32;font-weight:800;font-size:12px;letter-spacing:.08em;padding:4px 9px;border-radius:6px;opacity:.9}
+  .receipt hr{border:none;border-top:1px dashed #B9AE95;margin:10px 0}
+
+  .sec-note{font-size:11.5px;color:var(--muted);text-align:center;margin-top:18px;font-style:italic}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Form<span class="fw">Watch</span></h1>
+    <div class="tag">The forms other people owe you — tracked, chased, receipted.</div>
+    <div class="badge">TAX YEAR 2026 · BOARD LIVE</div>
+  </header>
+
+  <!-- ============ BOARD ============ -->
+  <section class="screen active" id="s-board">
+    <div class="meter">
+      <div class="big">Can you file? <b>3 of 5</b> forms in hand</div>
+      <div class="bar"><div class="seg-in" style="width:60%"></div><div class="seg-late" style="width:20%"></div></div>
+      <div class="note">2 forms <b>LATE</b> · est. filing blocked <b>~9 days</b> (Apr 15 wall: <span class="mono">124 days</span>)</div>
+    </div>
+
+    <div class="card">
+      <h2>Your Form Board</h2>
+      <div class="sub">Statutory deadline per form type. Live status per issuer.</div>
+
+      <div class="form-card">
+        <div class="env st-in"></div>
+        <div class="fc-mid">
+          <div class="fc-name">Northwind Robotics — W-2</div>
+          <div class="fc-meta">DUE JAN 31 · LANDED JAN 22</div>
+        </div>
+        <div class="lamp in">IN HAND</div>
+      </div>
+
+      <div class="form-card">
+        <div class="env st-in"></div>
+        <div class="fc-mid">
+          <div class="fc-name">Vanguard brokerage — Consolidated 1099</div>
+          <div class="fc-meta">EXT FILED · EXPECT BY FEB 17</div>
+        </div>
+        <div class="lamp in">IN HAND</div>
+      </div>
+
+      <div class="form-card">
+        <div class="env st-in"></div>
+        <div class="fc-mid">
+          <div class="fc-name">FedLoan servicer — 1098-E</div>
+          <div class="fc-meta">DUE JAN 31 · LANDED JAN 30</div>
+        </div>
+        <div class="lamp in">IN HAND</div>
+      </div>
+
+      <div class="form-card" id="fc-dash">
+        <div class="env st-late"></div>
+        <div class="fc-mid">
+          <div class="fc-name">DoorDash — 1099-NEC</div>
+          <div class="fc-meta">DUE JAN 31 · <span style="color:var(--bad)">12 DAYS LATE</span></div>
+          <div class="fc-chase"><button onclick="goChase('DoorDash')">CHASE IT →</button></div>
+        </div>
+        <div class="lamp late">LATE</div>
+      </div>
+
+      <div class="form-card" id="fc-prev">
+        <div class="env st-missed"></div>
+        <div class="fc-mid">
+          <div class="fc-name">Prev employer (left Jun '25) — W-2</div>
+          <div class="fc-meta">DUE JAN 31 · <span style="color:var(--bad)">MISSED — NO PAYROLL LOGIN</span></div>
+          <div class="fc-chase"><button onclick="goChase('Prev Employer')">CHASE IT →</button></div>
+        </div>
+        <div class="lamp missed">MISSED</div>
+      </div>
+
+      <button class="btn ghost" onclick="alert('Demo: add employer / gig platform / brokerage / servicer → instant Form Card with statutory deadline.')">+ Add income source</button>
+    </div>
+    <div class="sec-note">Zero payroll logins. Zero broker credentials. The board is date math — the ladder is the product.</div>
+  </section>
+
+  <!-- ============ CHASE ============ -->
+  <section class="screen" id="s-chase">
+    <div class="card">
+      <h2>Chase Ladder — <span id="chase-target" style="color:var(--bad)">Prev Employer W-2</span></h2>
+      <div class="sub">One rung at a time. Each rung is an artifact you act on. Stop as soon as the form lands.</div>
+
+      <div class="rung done" onclick="tog(this)">
+        <div class="rung-head">
+          <div class="rung-num">1</div>
+          <div class="rung-title">Nudge email</div>
+          <div class="rung-tag">SENT JAN 24</div>
+        </div>
+        <div class="rung-body">
+          Pre-written email to payroll citing the Jan 31 delivery rule.
+          <div class="paper">Subject: W-2 not received — Tax Year 2025<br><br>Per IRS rules, Form W-2 must be furnished by January 31. Mine has not arrived and I no longer have payroll portal access. Please reissue or provide electronic access. — [You]</div>
+        </div>
+      </div>
+
+      <div class="rung done" onclick="tog(this)">
+        <div class="rung-head">
+          <div class="rung-num">2</div>
+          <div class="rung-title">Provider self-service portal</div>
+          <div class="rung-tag">TRIED JAN 26</div>
+        </div>
+        <div class="rung-body">
+          Former employer uses <span class="mono">ADP</span> → myadp.com self-service retains ex-employee W-2 access for years. No employer needed. <em>Didn't cover your payroll provider? FormWatch maps 40+ of them.</em>
+        </div>
+      </div>
+
+      <div class="rung done" onclick="tog(this)">
+        <div class="rung-head">
+          <div class="rung-num">3</div>
+          <div class="rung-title">Written demand letter</div>
+          <div class="rung-tag">SENT JAN 30</div>
+        </div>
+        <div class="rung-body">
+          Dated demand creating the paper trail — also your evidence if you ever need IRS assistance with an uncooperative issuer.
+        </div>
+      </div>
+
+      <div class="rung here open" onclick="tog(this)">
+        <div class="rung-head">
+          <div class="rung-num">4</div>
+          <div class="rung-title">IRS Wage &amp; Income Transcript</div>
+          <div class="here-marker">YOU ARE HERE</div>
+        </div>
+        <div class="rung-body">
+          <b style="color:var(--txt)">The rung nobody knows exists.</b> The issuer already reported your wages to the IRS. Pull the transcript free from irs.gov — instant, official, no employer cooperation required. It is not the W-2 PDF, but it carries the numbers you file with.
+          <div class="paper">irs.gov/account → Tax Record → Wage and Income Transcript → select year 2025<br>Delivered: PDF + instant online view</div>
+          <div class="cost">Cost: <b>$0</b> · Wait: <b>minutes</b> · If skipped: you file late or guess.</div>
+        </div>
+      </div>
+
+      <div class="rung unlock" onclick="tog(this)">
+        <div class="rung-head">
+          <div class="rung-num">5</div>
+          <div class="rung-title">Form 4852 / Extension</div>
+          <div class="rung-tag">FINAL FALLBACK</div>
+        </div>
+        <div class="rung-body">
+          Transcript wrong or missing? File <span class="mono" style="color:var(--cyan)">Form 4852</span> (Substitute W-2) with your own numbers, or <span class="mono" style="color:var(--cyan)">Form 4868</span> to extend to Oct 15 so you're never late. Guided walkthroughs, one screen each.
+          <div class="cost">Cost: <b>$0</b> to file · 4852 may delay refund <b>~4-8 weeks</b> — the trade-off, stated plainly.</div>
+        </div>
+      </div>
+    </div>
+    <button class="btn cyan" onclick="alert('Demo: opens the irs.gov transcript walkthrough, step by step, screenshotted for you.')">Open transcript walkthrough →</button>
+  </section>
+
+  <!-- ============ WHICH FORM ============ -->
+  <section class="screen" id="s-form">
+    <div class="card">
+      <h2>Which form am I owed?</h2>
+      <div class="sub">Plain English, per source. Kills the confusion before it becomes a missed form.</div>
+
+      <div class="wf">
+        <div class="src">DoorDash / Uber / Instacart (2026)</div>
+        <div class="form">→ 1099-NEC (contractor pay) or 1099-K (merchant/third-party network rules)</div>
+        <div class="why">Which one depends on how you were paid and platform policy that changed in 2026. FormWatch tells you which, per platform, per year — and what threshold triggers it.</div>
+      </div>
+      <div class="wf">
+        <div class="src">Any employer you left in 2025</div>
+        <div class="form">→ W-2 (or W-2c if they corrected it)</div>
+        <div class="why">Legally due to you by Jan 31 — whether or not you still have a login. Left the company? The obligation didn't leave with you.</div>
+      </div>
+      <div class="wf">
+        <div class="src">Brokerage account</div>
+        <div class="form">→ Consolidated 1099 (or multiple 1099s)</div>
+        <div class="why">Brokers commonly file an extension — "late" from a broker usually means mid-Feb, not missed. FormWatch knows the difference between lag and late.</div>
+      </div>
+      <div class="wf">
+        <div class="src">Student loan interest paid</div>
+        <div class="form">→ 1098-E (if ≥ $600)</div>
+        <div class="why">Servicers file it automatically — but if it never shows, the chase ladder is identical.</div>
+      </div>
+      <div class="wf">
+        <div class="src">Crypto exchange sales</div>
+        <div class="form">→ 1099-DA (new for 2025+)</div>
+        <div class="why">The newest form nobody tracks. Thresholds phase in by year — FormWatch shows which apply to your exchange and your year.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ INDEX ============ -->
+  <section class="screen" id="s-index">
+    <div class="card">
+      <h2>Issuer Lag Index</h2>
+      <div class="sub">Median days past the Jan 31 deadline that each issuer class actually delivers. Crowd-corrected. n compounds.</div>
+
+      <div class="ix-row"><div class="ix-name">Big-box retail</div><div class="ix-bar"><div class="ix-fill" style="width:12%"></div></div><div class="ix-val">+0d · 91% on time</div></div>
+      <div class="ix-row"><div class="ix-name">Banks (W-2)</div><div class="ix-bar"><div class="ix-fill" style="width:20%"></div></div><div class="ix-val">+2d · 84%</div></div>
+      <div class="ix-row"><div class="ix-name">Gig platforms</div><div class="ix-bar"><div class="ix-fill" style="width:48%"></div></div><div class="ix-val">+8d · 22% missing by Feb 20</div></div>
+      <div class="ix-row"><div class="ix-name">Brokers (consol.)</div><div class="ix-bar"><div class="ix-fill" style="width:70%"></div></div><div class="ix-val">+14d · extension is normal</div></div>
+      <div class="ix-row"><div class="ix-name">Ex-employers</div><div class="ix-bar"><div class="ix-fill" style="width:88%"></div></div><div class="ix-val">+21d · 31% never respond</div></div>
+
+      <div class="sec-note">Seeded from this season's public threads + deadline rules. Every chase you log moves these bars — that's the moat.</div>
+    </div>
+    <div class="card">
+      <h2>The Receipt</h2>
+      <div class="sub">When the last form lands. The only confetti is ALL FORMS IN.</div>
+      <div class="receipt">
+        <div class="stamp">ALL FORMS IN</div>
+        <h3>FORMWATCH · TY2025</h3>
+        <div class="row"><span>FORMS TRACKED</span><b>5</b></div>
+        <div class="row"><span>CHASED</span><b>2</b></div>
+        <div class="row"><span>LADDER RUNGS USED</span><b>4 (stopped at transcript)</b></div>
+        <div class="row"><span>CHASE DURATION</span><b>11 days</b></div>
+        <hr>
+        <div class="row"><span>FILED</span><b style="color:#1E7A32">APR 2 · ON TIME</b></div>
+        <div class="row"><span>LATE FEES</span><b>$0</b></div>
+      </div>
+      <button class="btn primary" onclick="alert('Demo: shareable receipt artifact — thermal tear, rotated stamp. The W-2-season survivor badge.')">Share the receipt</button>
+    </div>
+  </section>
+</div>
+
+<nav>
+  <button class="on" onclick="go('board',this)"><span class="ic">🗂️</span>Board</button>
+  <button onclick="go('chase',this)"><span class="ic">🪜</span>Chase</button>
+  <button onclick="go('form',this)"><span class="ic">❓</span>Which Form</button>
+  <button onclick="go('index',this)"><span class="ic">📊</span>Index</button>
+</nav>
+
+<script>
+function go(id,btn){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('s-'+id).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));
+  if(btn)btn.classList.add('on'); else document.querySelectorAll('nav button')[['board','chase','form','index'].indexOf(id)].classList.add('on');
+  window.scrollTo({top:0});
+}
+function goChase(target){
+  document.getElementById('chase-target').textContent =
+    target==='DoorDash' ? 'DoorDash 1099-NEC' : 'Prev Employer W-2';
+  go('chase');
+}
+function tog(el){ el.classList.toggle('open'); }
+</script>
+</body>
+</html>
