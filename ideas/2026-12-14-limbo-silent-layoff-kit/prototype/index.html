@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Limbo — The Silent-Layoff Survival Kit</title>
+<style>
+:root{
+  --fog:#3A4556; --fog-deep:#2A3240; --paper:#F7F6F2; --ink:#141A24;
+  --amber:#E8A33D; --green:#3FB950; --coral:#E5484D; --line:#E3E0D8;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,'Segoe UI',sans-serif;background:var(--paper);color:var(--ink);line-height:1.55}
+header{background:linear-gradient(180deg,var(--fog-deep),var(--fog));color:var(--paper);padding:2.2rem 1.2rem 3.4rem;text-align:center}
+header h1{font-family:Georgia,'Times New Roman',serif;font-size:2rem;letter-spacing:.02em}
+header h1 span{color:var(--amber)}
+header p{opacity:.85;max-width:560px;margin:.6rem auto 0;font-size:.95rem}
+.badge{display:inline-block;margin-top:1rem;font-family:var(--mono);font-size:.72rem;border:1px solid rgba(247,246,242,.35);border-radius:999px;padding:.3rem .8rem;letter-spacing:.08em}
+main{max-width:640px;margin:-2rem auto 3rem;padding:0 1rem}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:1.2rem;margin-bottom:1rem;box-shadow:0 6px 18px rgba(20,26,36,.06)}
+h2{font-family:Georgia,serif;font-size:1.15rem;margin-bottom:.2rem}
+.sub{font-size:.82rem;color:#5b6472;margin-bottom:.9rem}
+/* steps */
+.steps{display:flex;gap:.4rem;margin-bottom:1rem;flex-wrap:wrap}
+.step{flex:1;min-width:110px;text-align:center;font-size:.72rem;font-family:var(--mono);padding:.45rem .2rem;border-radius:8px;background:#EEEBE3;color:#6b7280;cursor:pointer;border:1px solid transparent}
+.step.active{background:var(--fog-deep);color:var(--paper)}
+.step.done{background:#E4F2E7;color:#20713a;border-color:#bfe3c8}
+/* decoder */
+.q{margin-bottom:.9rem}
+.q p{font-size:.9rem;font-weight:600;margin-bottom:.35rem}
+.opts{display:flex;gap:.5rem}
+.opt{flex:1;text-align:center;padding:.55rem 0;border:1px solid var(--line);border-radius:9px;cursor:pointer;font-size:.85rem;background:#FCFBF8;transition:.15s}
+.opt:hover{border-color:var(--fog)}
+.opt.sel{background:var(--fog-deep);color:#fff;border-color:var(--fog-deep)}
+.fog{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--fog) var(--fogw,80%),#E9E6DE var(--fogw,80%));margin:.9rem 0 .3rem;transition:width .4s}
+.foglabel{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.7rem;color:#5b6472}
+.verdict{margin-top:.9rem;border-left:4px solid var(--amber);background:#FDF6EA;border-radius:0 10px 10px 0;padding:.8rem .9rem;font-size:.9rem;display:none}
+.verdict b{color:#8a5a12}
+.statuscard{margin-top:.9rem;background:var(--fog-deep);color:var(--paper);border-radius:12px;padding:1rem;font-family:var(--mono);font-size:.78rem;display:none}
+.statuscard .stamp{display:inline-block;border:2px solid var(--amber);color:var(--amber);border-radius:6px;padding:.15rem .5rem;transform:rotate(-3deg);font-size:.7rem;letter-spacing:.1em;margin-bottom:.5rem}
+/* clocks */
+.clock{display:flex;align-items:center;gap:.8rem;padding:.7rem 0;border-bottom:1px dashed var(--line)}
+.clock:last-child{border-bottom:none}
+.clock .d{font-family:var(--mono);font-weight:700;font-size:1.05rem;min-width:64px;text-align:center;border-radius:8px;padding:.35rem 0}
+.d.warn{background:#FBEEDB;color:#8a5a12}.d.alarm{background:#FBE3E4;color:#a12529}.d.ok{background:#E4F2E7;color:#20713a}
+.clock .t{font-size:.88rem}.clock .t small{display:block;color:#5b6472;font-size:.75rem}
+.money{margin-top:.8rem;background:#FBEEDB;border-radius:10px;padding:.8rem .9rem;font-size:.88rem}
+.money b{font-family:var(--mono);color:#8a5a12;font-size:1.05rem}
+/* log */
+.logrow{display:flex;justify-content:space-between;align-items:center;padding:.55rem 0;border-bottom:1px dashed var(--line);font-size:.87rem}
+.logrow .when{font-family:var(--mono);font-size:.72rem;color:#5b6472}
+.streak{margin-top:.7rem;background:#E4F2E7;border-radius:10px;padding:.7rem .9rem;font-size:.88rem;color:#20713a}
+button.primary{display:block;width:100%;margin-top:.9rem;background:var(--fog-deep);color:#fff;border:none;border-radius:10px;padding:.8rem;font-size:.95rem;font-weight:600;cursor:pointer}
+button.primary:hover{background:var(--ink)}
+button.ghost{background:none;border:1px solid var(--line);border-radius:10px;padding:.6rem 1rem;font-size:.85rem;cursor:pointer;margin-top:.6rem;width:100%}
+/* letters */
+.letter{border:1px solid var(--line);border-radius:10px;padding:.9rem;margin-bottom:.7rem;background:#FCFBF8}
+.letter h3{font-size:.9rem;margin-bottom:.3rem}
+.letter p{font-size:.8rem;color:#5b6472}
+.letter .cite{display:inline-block;margin-top:.4rem;font-family:var(--mono);font-size:.68rem;background:#FBEEDB;color:#8a5a12;border-radius:6px;padding:.15rem .5rem}
+.locked{opacity:.55}
+.neverdo li{margin:.45rem 0 .45rem 1.2rem;font-size:.88rem}
+footer{text-align:center;font-size:.75rem;color:#8a93a1;padding:1.5rem 1rem 2.5rem}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>🌫️ Limbo <span>— the silent-layoff survival kit</span></h1>
+  <p>They took the laptops. HR stopped answering. Nobody says if you're terminated.<br>Decode what's happening, start the clocks, log everything — before the paychecks stop.</p>
+  <div class="badge">DEMO · NOT LEGAL ADVICE</div>
+</header>
+<main>
+
+  <div class="steps">
+    <div class="step active" data-s="1">1 · DECODE</div>
+    <div class="step" data-s="2">2 · CLOCKS</div>
+    <div class="step" data-s="3">3 · LOG</div>
+    <div class="step" data-s="4">4 · LETTERS</div>
+  </div>
+
+  <!-- STEP 1: DECODER -->
+  <section class="card" id="s1">
+    <h2>Status Decoder</h2>
+    <p class="sub">90 seconds. No account. Plain-English read on what's likely happening.</p>
+    <div class="q"><p>Was your work laptop / badge / building access taken or disabled?</p>
+      <div class="opts" data-q="1"><div class="opt" data-v="y">Yes</div><div class="opt" data-v="n">No</div><div class="opt" data-v="p">Partly</div></div></div>
+    <div class="q"><p>Has HR or management stopped responding to emails/calls?</p>
+      <div class="opts" data-q="2"><div class="opt" data-v="y">Yes</div><div class="opt" data-v="n">No</div></div></div>
+    <div class="q"><p>Did pay arrive this cycle?</p>
+      <div class="opts" data-q="3"><div class="opt" data-v="y">Yes</div><div class="opt" data-v="n">No / partial</div><div class="opt" data-v="u">Unknown</div></div></div>
+    <div class="q"><p>Did coworkers receive any written notice, or is it total silence?</p>
+      <div class="opts" data-q="4"><div class="opt" data-v="y">Got a notice</div><div class="opt" data-v="n">Total silence</div></div></div>
+    <div class="fog" id="fogbar"></div>
+    <div class="foglabel"><span>AMBIGUITY</span><span id="fogpct">80%</span></div>
+    <div class="verdict" id="verdict"></div>
+    <div class="statuscard" id="statuscard">
+      <div class="stamp">STATUS: UNRESOLVED</div><br>
+      CASE #LB-2026-1214 · FLORIDA · EMPLOYER 50–100 STAFF<br>
+      Signals: access removed · HR silent · pay status unknown<br>
+      Action today: send employment-status letter (Letter ①)
+    </div>
+    <button class="primary" id="toClocks">See my clocks →</button>
+  </section>
+
+  <!-- STEP 2: CLOCKS -->
+  <section class="card hide" id="s2">
+    <h2>Clock Engine</h2>
+    <p class="sub">Laws already running for your situation. Silence doesn't pause them.</p>
+    <div class="clock"><div class="d warn">D-53</div><div class="t">Federal WARN 60-day notice window<small>29 U.S.C. §2101 — if this is a covered mass layoff, notice was likely owed</small></div></div>
+    <div class="clock"><div class="d alarm">D-3</div><div class="t">Final-paycheck deadline (your state)<small>Final wages due by next regular payday — do not wait passively</small></div></div>
+    <div class="clock"><div class="d ok">OPEN</div><div class="t">Unemployment filing window<small>File with the record you have — "quit" vs "constructive discharge" hinges on your log</small></div></div>
+    <div class="clock"><div class="d warn">D-21</div><div class="t">Mini-WARN check<small>NY/NJ/ME require 90 days; WA/IL have lower thresholds — your state matters</small></div></div>
+    <div class="money">Estimated exposure if notice was owed:<br><b>up to 60 days back pay + benefits</b> ≈ $6,460 at $53/hr-equivalent · plus $500/day locality penalty (employer-side)</div>
+    <button class="ghost" onclick="go(1)">← Back to decoder</button>
+  </section>
+
+  <!-- STEP 3: LOG -->
+  <section class="card hide" id="s3">
+    <h2>The Log</h2>
+    <p class="sub">In the fog, timestamps are the truth. 10 taps a day.</p>
+    <div class="logrow"><span>📍 Showed up / tried to work</span><span class="when">MON 08:58</span></div>
+    <div class="logrow"><span>✉️ Emailed HR re: status — no reply</span><span class="when">MON 10:12</span></div>
+    <div class="logrow"><span>📍 Showed up / tried to work</span><span class="when">TUE 09:01</span></div>
+    <div class="logrow"><span>🚫 Badge denied at entrance</span><span class="when">TUE 09:03</span></div>
+    <div class="logrow"><span>💸 Paycheck missed — cycle of the 12th</span><span class="when">FRI 00:04</span></div>
+    <div class="streak">✅ You showed up 6 days and documented 5 contacts. That is evidence — of readiness, willingness, and a constructive-discharge record.</div>
+    <button class="primary">+ Log today</button>
+    <button class="ghost" onclick="go(1)">← Back</button>
+  </section>
+
+  <!-- STEP 4: LETTERS -->
+  <section class="card hide" id="s4">
+    <h2>Letter Desk</h2>
+    <p class="sub">Calm, dated, statute-citing. These change how the employer must respond.</p>
+    <div class="letter"><h3>① Employment-status request to HR</h3><p>"Please confirm in writing by [date] whether I am still employed, on what schedule, and at what compensation."</p><span class="cite">creates the written record · free</span></div>
+    <div class="letter"><h3>② WARN-notice demand</h3><p>Cites the exact statute, your state's mini-WARN, your logged facts, and the 60-day back-pay exposure.</p><span class="cite">29 U.S.C. §2104 · Case File</span></div>
+    <div class="letter locked"><h3>③ Wage-claim / labor-complaint pre-fill</h3><p>State-agency pointers with your pay history attached.</p><span class="cite">🔒 Case File $29 one-time</span></div>
+    <div class="card" style="margin-top:.9rem;box-shadow:none">
+      <h2 style="font-size:.95rem">Never-Do List</h2>
+      <ul class="neverdo">
+        <li>Never just stop showing up without logging attempts to work</li>
+        <li>Never accept a verbal severance offer on the spot</li>
+        <li>Never wait passively for "a check in the mail"</li>
+        <li>Never sign a "mutual agreement" release unread</li>
+        <li>Never let the unemployment window lapse while waiting</li>
+      </ul>
+    </div>
+    <button class="ghost" onclick="go(1)">← Back</button>
+  </section>
+
+  <footer>Limbo · demo prototype · 2026-12-14 · Fog at the office park, one lit window.</footer>
+</main>
+<script>
+const answers={};
+function go(n){
+  for(let i=1;i<=4;i++){document.getElementById('s'+i).classList.toggle('hide',i!==n);}
+  document.querySelectorAll('.step').forEach(el=>{
+    const s=+el.dataset.s;
+    el.classList.toggle('active',s===n);
+    el.classList.toggle('done',s<n);
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('.step').forEach(el=>el.addEventListener('click',()=>go(+el.dataset.s)));
+document.querySelectorAll('.opts').forEach(g=>{
+  g.addEventListener('click',e=>{
+    const o=e.target.closest('.opt'); if(!o)return;
+    g.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));
+    o.classList.add('sel');
+    answers[g.dataset.q]=o.dataset.v;
+    updateFog();
+  });
+});
+function updateFog(){
+  const n=Object.keys(answers).length;
+  let amb=80-n*18;
+  if(answers['1']==='y'&&answers['2']==='y')amb-=12;
+  if(answers['4']==='n')amb-=6;
+  amb=Math.max(8,amb);
+  document.getElementById('fogbar').style.setProperty('--fogw',(100-amb)+'%');
+  document.getElementById('fogpct').textContent=amb+'%';
+  if(n>=3){
+    const v=document.getElementById('verdict');
+    v.style.display='block';
+    v.innerHTML='<b>Most likely read:</b> this looks like an <b>unannounced closure or mass layoff</b>, not a personal termination. Total silence + removed access + stopped pay is the classic signature. You are not required to guess — you are entitled to a written answer. Start the clocks and log today.';
+    document.getElementById('statuscard').style.display='block';
+  }
+}
+document.getElementById('toClocks').addEventListener('click',()=>go(2));
+</script>
+</body>
+</html>
