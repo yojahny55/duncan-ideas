@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SideDoor — The Referral Path Finder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0E1420; --ink2:#141B2A; --steel:#1C2536;
+  --amber:#FFB454; --green:#3FB950; --gray:#3A4152; --coral:#E5484D;
+  --paper:#F5EFE1; --text:#E8E6E0; --muted:#8B93A5;
+  --disp:'Fraunces',serif; --ui:'Inter',sans-serif; --mono:'JetBrains Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--ink);color:var(--text);font-family:var(--ui);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px 80px}
+a{color:var(--amber)}
+
+/* header */
+header{padding:48px 0 8px;text-align:center}
+.logo{font-family:var(--disp);font-weight:700;font-size:34px;letter-spacing:-.5px}
+.logo .door{color:var(--amber)}
+.tagline{font-family:var(--disp);font-style:italic;color:var(--muted);margin-top:6px;font-size:16px}
+.stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:22px 0 6px}
+.stat{background:var(--ink2);border:1px solid var(--steel);border-radius:10px;padding:10px 14px;text-align:center}
+.stat b{display:block;font-family:var(--mono);font-size:18px;color:var(--amber)}
+.stat span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.spark{font-size:12.5px;color:var(--muted);max-width:640px;margin:14px auto 0;text-align:center}
+
+/* nav */
+nav{display:flex;gap:6px;justify-content:center;margin:26px 0;flex-wrap:wrap}
+nav button{background:var(--ink2);color:var(--muted);border:1px solid var(--steel);border-radius:999px;padding:8px 16px;font-family:var(--ui);font-size:13px;font-weight:600;cursor:pointer;transition:.15s}
+nav button:hover{color:var(--text)}
+nav button.on{background:var(--amber);color:var(--ink);border-color:var(--amber)}
+.screen{display:none;animation:fade .25s}
+.screen.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+h2{font-family:var(--disp);font-size:24px;margin:8px 0 4px}
+.sub{color:var(--muted);font-size:13.5px;margin-bottom:20px}
+
+/* path map */
+.card{background:var(--ink2);border:1px solid var(--steel);border-radius:14px;padding:18px;margin-bottom:14px}
+.card h3{font-family:var(--disp);font-size:17px;margin-bottom:2px;display:flex;align-items:center;gap:8px}
+.rank{font-family:var(--mono);font-size:11px;background:var(--amber);color:var(--ink);border-radius:6px;padding:2px 7px;font-weight:700}
+.rank.best{background:var(--green)}
+.card .meta{font-size:12px;color:var(--muted);margin-bottom:12px}
+.map{display:flex;align-items:center;gap:0;margin:14px 0;overflow-x:auto;padding-bottom:4px}
+.station{display:flex;flex-direction:column;align-items:center;min-width:86px;position:relative}
+.avatar{width:44px;height:44px;border-radius:50%;background:var(--steel);border:2px solid var(--gray);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;color:var(--text)}
+.station.you .avatar{border-color:var(--amber);box-shadow:0 0 0 4px rgba(255,180,84,.15)}
+.station.target .avatar{border-color:var(--green)}
+.station .nm{font-size:12px;font-weight:600;margin-top:6px}
+.station .rl{font-size:10.5px;color:var(--muted);text-align:center;max-width:96px}
+.edge{height:4px;min-width:54px;flex:1;background:var(--gray);border-radius:2px;position:relative;margin:0 -6px;margin-bottom:34px}
+.edge.strong{height:6px;background:linear-gradient(90deg,var(--amber),var(--green))}
+.edge.mid{background:linear-gradient(90deg,var(--amber),var(--gray))}
+.edge .hop{position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:10px;color:var(--muted);white-space:nowrap}
+.askbtn{display:inline-flex;align-items:center;gap:6px;background:var(--amber);color:var(--ink);border:none;border-radius:9px;padding:9px 16px;font-family:var(--ui);font-weight:700;font-size:13px;cursor:pointer}
+.askbtn.ghost{background:transparent;color:var(--amber);border:1px solid var(--amber)}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.badge{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.badge b{color:var(--green)}
+
+/* target input */
+.targetrow{display:flex;gap:8px;margin-bottom:20px}
+.targetrow input{flex:1;background:var(--ink2);border:1px solid var(--steel);border-radius:10px;padding:12px 14px;color:var(--text);font-family:var(--ui);font-size:14px}
+.targetrow input:focus{outline:2px solid var(--amber);outline-offset:-1px}
+.targetrow button{background:var(--amber);color:var(--ink);border:none;border-radius:10px;padding:0 20px;font-weight:700;font-family:var(--ui);cursor:pointer}
+
+/* ask desk */
+.split{display:grid;grid-template-columns:1fr 1.2fr;gap:14px}
+@media(max-width:700px){.split{grid-template-columns:1fr}}
+.facts li{list-style:none;padding:8px 0;border-bottom:1px dashed var(--steel);font-size:13px}
+.facts li:last-child{border:none}
+.facts li b{color:var(--amber)}
+.tone{display:flex;gap:6px;margin-bottom:12px}
+.tone button{flex:1;background:var(--steel);border:1px solid var(--steel);color:var(--muted);border-radius:8px;padding:8px;font-size:12px;font-weight:600;cursor:pointer}
+.tone button.on{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.draft{background:var(--paper);color:#22201A;border-radius:12px;padding:16px;font-size:13.5px;line-height:1.6;position:relative}
+.draft:before{content:"DRAFTED FROM YOUR SHARED HISTORY";position:absolute;top:-9px;left:14px;background:var(--amber);color:var(--ink);font-family:var(--mono);font-size:9px;font-weight:700;padding:2px 8px;border-radius:4px;letter-spacing:.08em}
+.warnbox{border:1px solid var(--amber);background:rgba(255,180,84,.08);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--amber);margin-top:12px}
+
+/* pipeline */
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:700px){.board{grid-template-columns:repeat(2,1fr)}}
+.col{background:var(--ink2);border:1px solid var(--steel);border-radius:12px;padding:10px;min-height:150px}
+.col h4{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px}
+.col h4 b{color:var(--amber)}
+.ticket{background:var(--steel);border-radius:8px;padding:8px 10px;font-size:12px;margin-bottom:8px;border-left:3px solid var(--gray)}
+.ticket.g{border-left-color:var(--green)}
+.ticket.a{border-left-color:var(--amber)}
+.ticket .co{font-weight:700}
+.ticket .d{color:var(--muted);font-size:10.5px;font-family:var(--mono)}
+
+/* ledger + wrap */
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:600px){.kv{grid-template-columns:1fr}}
+.kv .card{margin:0}
+.big{font-family:var(--mono);font-size:26px;color:var(--amber);font-weight:700}
+.big.g{color:var(--green)}
+.bar{height:8px;background:var(--steel);border-radius:4px;margin:8px 0 4px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--amber),var(--green));border-radius:4px}
+.pass{background:linear-gradient(135deg,var(--ink2),var(--steel));border:1px solid var(--amber);border-radius:16px;padding:22px;text-align:center;margin-top:16px}
+.pass h3{font-family:var(--disp);font-size:20px}
+.pass .nums{display:flex;justify-content:center;gap:22px;margin:14px 0;flex-wrap:wrap}
+.pass .nums div{text-align:center}
+.pass .nums b{display:block;font-family:var(--mono);font-size:22px;color:var(--amber)}
+.pass .nums span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:48px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo">Side<span class="door">Door</span> 🚪</div>
+  <div class="tagline">244 people applied. Find the human path instead.</div>
+  <div class="stats">
+    <div class="stat"><b>244</b><span>apps / job (2025)</span></div>
+    <div class="stat"><b>4-8x</b><span>referral conversion</span></div>
+    <div class="stat"><b>72→59%</b><span>hires via cold apply</span></div>
+    <div class="stat"><b>0%</b><span>conversion of a referral you don't have</span></div>
+  </div>
+  <p class="spark">Sparked by Tech Twitter, Dec 15 2026 — economists' data showing AI flattened applications (strong candidates hired 19% less, weak 14% more) while employers retreated to referrals. SideDoor maps the side door in.</p>
+</header>
+
+<nav>
+  <button class="on" onclick="go('map',this)">① Path Map</button>
+  <button onclick="go('ask',this)">② Ask Desk</button>
+  <button onclick="go('pipe',this)">③ Pipeline</button>
+  <button onclick="go('wrap',this)">④ Search Wrap</button>
+</nav>
+
+<!-- PATH MAP -->
+<section id="map" class="screen on">
+  <h2>Where are you trying to get in?</h2>
+  <p class="sub">Type a company. SideDoor runs BFS over your imported network and ranks every human path by hops × strength.</p>
+  <div class="targetrow">
+    <input id="t" value="Stripe" aria-label="target company">
+    <button onclick="document.getElementById('map').scrollIntoView({behavior:'smooth'})">Map paths</button>
+  </div>
+
+  <div class="card">
+    <h3><span class="rank best">BEST · 2 hops</span> Stripe — Payments Infrastructure</h3>
+    <div class="meta">3 paths found · 1 strong · via your ex-colleague network</div>
+    <div class="map" role="img" aria-label="Path: you to Maria Chen, 2 hops, to Stripe engineer">
+      <div class="station you"><div class="avatar">Y</div><div class="nm">You</div><div class="rl">Senior Engineer</div></div>
+      <div class="edge strong"><span class="hop">worked together 2023</span></div>
+      <div class="station"><div class="avatar">MC</div><div class="nm">Maria Chen</div><div class="rl">PM @ Fintech co. · active on LinkedIn</div></div>
+      <div class="edge mid"><span class="hop">1st-degree · she knows</span></div>
+      <div class="station target"><div class="avatar">S</div><div class="nm">Stripe eng</div><div class="rl">2nd-degree from Maria</div></div>
+    </div>
+    <div class="foot">
+      <span class="badge">send-window: <b>Tue-Thu AM</b> · Maria replied to 3/3 similar asks (crowd)</span>
+      <button class="askbtn" onclick="go('ask',document.querySelectorAll('nav button')[1])">Draft the ask →</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3><span class="rank">2 hops</span> Stripe — via alumni bridge</h3>
+    <div class="meta">weaker edge · needs warm-up first</div>
+    <div class="map" role="img" aria-label="Path: you to David Okafor via university alumni group, 2 hops">
+      <div class="station you"><div class="avatar">Y</div><div class="nm">You</div><div class="rl">UCI '16</div></div>
+      <div class="edge mid"><span class="hop">alumni group · not personal</span></div>
+      <div class="station"><div class="avatar">DO</div><div class="nm">David Okafor</div><div class="rl">Staff Eng · ex-Stripe 2019-2023</div></div>
+      <div class="edge"><span class="hop">former colleague</span></div>
+      <div class="station target"><div class="avatar">S</div><div class="nm">Stripe team</div><div class="rl">hiring manager network</div></div>
+    </div>
+    <div class="foot">
+      <span class="badge">⚠ <b style="color:var(--amber)">BUILD FIRST:</b> engage David's posts 2 weeks before asking</span>
+      <button class="askbtn ghost">Warm-up plan</button>
+    </div>
+  </div>
+
+  <div class="card" style="border-style:dashed">
+    <h3>🚫 No path to <span style="font-family:var(--mono)">Anthropic</span>? Build one.</h3>
+    <div class="meta" style="margin:6px 0 0">SideDoor never dead-ends. Suggested bridges: ① join the AI-safety Discords where 4 ex-OpenAI/Anthropic engineers are active · ② your contact Priya knows the evals team · ③ target the 2 contract-to-hire roles first (lower referral bar).</div>
+  </div>
+</section>
+
+<!-- ASK DESK -->
+<section id="ask" class="screen">
+  <h2>The Ask Desk</h2>
+  <p class="sub">Right ask for the relationship distance. 2-hop near-strangers get a COFFEE ask, never a drive-by "can you refer me".</p>
+  <div class="split">
+    <div class="card facts">
+      <h3 style="margin-bottom:10px">Relationship facts</h3>
+      <ul>
+        <li><b>Maria Chen</b> · PM, Fintech co.</li>
+        <li>Shared history: <b>worked together 2023</b> at Batch (you: eng, her: PM)</li>
+        <li>Last contact: <b>14 months ago</b> (congrats on her promotion)</li>
+        <li>Her network: knows <b>2 Stripe engineers</b> (1st-degree from her)</li>
+        <li>Strength: <b>WARM</b> · replies to outreach 3/3 times</li>
+      </ul>
+      <div class="warnbox">⚠ 14 months silent + direct referral ask = extraction mode. Coffee ask first, referral naturally follows in message 2.</div>
+    </div>
+    <div class="card">
+      <div class="tone">
+        <button class="on">☕ Coffee (recommended)</button>
+        <button>🎯 Direct referral</button>
+      </div>
+      <div class="draft">
+        Hi Maria — long time! Saw your promotion congrats pop up again and realized it's been way too long since Batch.<br><br>
+        I'm exploring my next move and Stripe's payments-infra team is where I'd want to land — and I remember you mentioning Rajeev's work on issuing. No ask today, truly: I'd just love 20 minutes to catch up and hear how you've seen the payments space shift since we shipped the v2 ledger together.<br><br>
+        If anything comes up on your side, I'll have my coffee and my questions ready. Either way — would love to reconnect.<br><br>
+        — Your favorite eng from the 2023 fire drill 🔥
+      </div>
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="askbtn">Copy & send</button>
+        <button class="askbtn ghost">Regenerate in my voice</button>
+        <button class="askbtn ghost">Set follow-up ladder (D7/D14)</button>
+      </div>
+      <div class="badge" style="margin-top:10px">Ladder: no reply → 1 graceful nudge at D7 → close loop at D14. Never spam a warm contact.</div>
+    </div>
+  </div>
+</section>
+
+<!-- PIPELINE -->
+<section id="pipe" class="screen">
+  <h2>Referral Pipeline</h2>
+  <p class="sub">Paths, not applications. The application is just the last station.</p>
+  <div class="board">
+    <div class="col"><h4>Found · <b>12</b></h4>
+      <div class="ticket"><div class="co">Vercel</div><div class="d">3 hops · alumni</div></div>
+      <div class="ticket"><div class="co">Linear</div><div class="d">2 hops · ex-co</div></div>
+      <div class="ticket"><div class="co">Figma</div><div class="d">1 hop · strong!</div></div>
+    </div>
+    <div class="col"><h4>Ask sent · <b>4</b></h4>
+      <div class="ticket a"><div class="co">Stripe</div><div class="d">via Maria · D2</div></div>
+      <div class="ticket a"><div class="co">Notion</div><div class="d">via Priya · D6 · nudge due</div></div>
+    </div>
+    <div class="col"><h4>Referred · <b>2</b></h4>
+      <div class="ticket g"><div class="co">Ramp</div><div class="d">ref #in-flight</div></div>
+      <div class="ticket g"><div class="co">Retool</div><div class="d">applied w/ ref</div></div>
+    </div>
+    <div class="col"><h4>Interview · <b>1</b></h4>
+      <div class="ticket g"><div class="co">Retool</div><div class="d">onsite Fri 🎯</div></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>Channel conversion — where YOUR asks actually work</h3>
+    <div style="margin-top:10px">
+      <div class="badge">Ex-colleagues <b>41% reply</b> · 3 asks</div><div class="bar"><i style="width:82%"></i></div>
+      <div class="badge">Alumni <b>22% reply</b> · 9 asks</div><div class="bar"><i style="width:44%"></i></div>
+      <div class="badge">2nd-degree cold <b>7% reply</b> · 14 asks</div><div class="bar"><i style="width:14%"></i></div>
+    </div>
+    <div class="badge" style="margin-top:10px">→ Send 2× more ex-colleague asks. Your cold 2nd-degree volume is burning contacts.</div>
+  </div>
+</section>
+
+<!-- WRAP -->
+<section id="wrap" class="screen">
+  <h2>Search Wrap</h2>
+  <p class="sub">The shareable receipt. Your search, rendered as a transit pass.</p>
+  <div class="kv">
+    <div class="card"><h3>Paths mapped</h3><div class="big">42</div><div class="badge">across 17 target companies</div></div>
+    <div class="card"><h3>Asks sent → referred</h3><div class="big g">9 → 3</div><div class="badge">33% referral conversion (vs 0.4% cold-apply baseline)</div></div>
+  </div>
+  <div class="pass">
+    <h3>🎫 My SideDoor Pass — Winter '26 Search</h3>
+    <div class="nums">
+      <div><b>42</b><span>paths</span></div>
+      <div><b>9</b><span>asks</span></div>
+      <div><b>3</b><span>referrals</span></div>
+      <div><b>1</b><span>hop shortest</span></div>
+      <div><b>41%</b><span>best channel</span></div>
+    </div>
+    <div class="badge">Shortest path: 1 hop to Figma. Best channel: ex-colleagues.<br>0 applications sent. 1 onsite scheduled.</div>
+    <div style="margin-top:14px"><button class="askbtn">Share my pass</button></div>
+  </div>
+</section>
+
+<footer>SideDoor — prototype concept · Duncan's Daily App Ideas · Dec 15 2026 · Source: Tech Twitter (@aakashgupta on AI flattening applications → referrals era)</footer>
+</div>
+<script>
+function go(id,btn){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));
+  if(btn)btn.classList.add('on');
+}
+</script>
+</body>
+</html>
