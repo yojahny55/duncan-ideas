@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GapExit — Upside-Down Car Loan Exit Planner</title>
+<style>
+  :root{
+    --bg:#0b0e14; --panel:#131826; --panel2:#1a2133; --line:#232c42;
+    --txt:#e8ecf5; --dim:#8b94ab; --good:#2ecc71; --warn:#f5b942; --bad:#ff5c5c;
+    --accent:#5b8cff; --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.5;min-height:100vh}
+  .wrap{max-width:860px;margin:0 auto;padding:24px 16px 64px}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .logo{font-size:24px;font-weight:800;letter-spacing:-.5px}
+  .logo span{color:var(--accent)}
+  .tag{color:var(--dim);font-size:13px;margin-bottom:24px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+  h2{font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin-bottom:14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  label{display:block;font-size:12px;color:var(--dim);margin-bottom:4px}
+  input{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:15px}
+  input:focus{outline:none;border-color:var(--accent)}
+  .equity{margin-top:16px;padding:14px;border-radius:12px;background:var(--panel2);border-left:4px solid var(--bad);font-size:15px}
+  .equity.ok{border-left-color:var(--good)}
+  .equity b.owes{color:var(--bad)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:4px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;position:relative;display:flex;flex-direction:column;gap:8px}
+  .card.win{border-color:var(--good);box-shadow:0 0 0 1px var(--good)}
+  .card .badge{position:absolute;top:-10px;right:12px;background:var(--good);color:#04150b;font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;letter-spacing:.05em}
+  .card h3{font-size:15px}
+  .card .desc{font-size:12px;color:var(--dim);min-height:48px}
+  .stat{display:flex;justify-content:space-between;font-size:13px}
+  .stat .v{font-weight:700}
+  .stat .v.bad{color:var(--bad)} .stat .v.good{color:var(--good)} .stat .v.warn{color:var(--warn)}
+  .total{border-top:1px dashed var(--line);padding-top:8px;margin-top:auto}
+  .total .v{font-size:17px}
+  .verdict{background:linear-gradient(135deg,#13203a,#131826);border:1px solid var(--accent);border-radius:var(--radius);padding:18px 20px;margin:20px 0;font-size:15px}
+  .verdict b{color:var(--good)}
+  .trap{margin-top:20px}
+  .trap .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+  button{background:var(--accent);border:none;color:#fff;font-weight:700;font-size:14px;padding:11px 20px;border-radius:10px;cursor:pointer}
+  button.ghost{background:var(--panel2);border:1px solid var(--line);color:var(--txt)}
+  .trapout{margin-top:12px;font-size:14px;padding:12px;border-radius:10px;background:var(--panel2);display:none}
+  .trapout.show{display:block}
+  .redflag{color:var(--bad);font-weight:700}
+  .checklist{margin-top:16px}
+  .checklist ol{margin:8px 0 0 20px;font-size:13px;color:var(--dim)}
+  .checklist li{margin-bottom:6px}
+  footer{margin-top:32px;text-align:center;color:var(--dim);font-size:12px}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><div class="logo">Gap<span>Exit</span> 🚗</div><button class="ghost" onclick="location.reload()">Reset</button></header>
+  <div class="tag">The upside-down car loan exit planner — five exits, one honest comparison.</div>
+
+  <div class="panel">
+    <h2>1 · Your position</h2>
+    <div class="grid">
+      <div><label>Loan payoff ($)</label><input id="payoff" type="number" value="28500"></div>
+      <div><label>Interest rate (%)</label><input id="rate" type="number" value="9.9" step="0.1"></div>
+      <div><label>Months left</label><input id="months" type="number" value="42"></div>
+      <div><label>Monthly payment ($)</label><input id="pmt" type="number" value="871"></div>
+      <div><label>Car value — offers ($)</label><input id="value" type="number" value="25000"></div>
+      <div><label>Private-sale value ($)</label><input id="private" type="number" value="27000"></div>
+    </div>
+    <div class="equity" id="equity"></div>
+  </div>
+
+  <h2 style="color:var(--dim);font-size:15px;text-transform:uppercase;letter-spacing:.08em;margin:20px 0 12px">2 · The five exits — total cost, next 36 months</h2>
+  <div class="cards" id="cards"></div>
+  <div class="verdict" id="verdict"></div>
+
+  <div class="panel checklist" id="checklistPanel">
+    <h2>3 · Exit checklist — <span id="checklistName"></span></h2>
+    <ol id="checklist"></ol>
+  </div>
+
+  <div class="panel trap">
+    <h2>Payment Trap Calculator</h2>
+    <div style="font-size:13px;color:var(--dim);margin-bottom:12px">Paste any dealer offer. See the TRUE total cost — not the monthly payment they lead with.</div>
+    <div class="row">
+      <div><label>New car price ($)</label><input id="tPrice" type="number" value="32000"></div>
+      <div><label>Cash down ($)</label><input id="tDown" type="number" value="0"></div>
+    </div>
+    <div class="row">
+      <div><label>Monthly payment ($)</label><input id="tPmt" type="number" value="540"></div>
+      <div><label>Term (months)</label><input id="tTerm" type="number" value="72"></div>
+    </div>
+    <button onclick="trap()">Expose the true total</button>
+    <div class="trapout" id="trapout"></div>
+  </div>
+
+  <footer>GapExit prototype — all math runs locally in your browser. Nothing collected, nothing stored.</footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const fmt=n=>'$'+Math.round(n).toLocaleString();
+const HORIZON=36;
+
+function amortBalance(payoff,rate,nPayments,payment){
+  // returns {balance, interestPaid} after nPayments
+  const r=rate/100/12; let b=payoff, interest=0;
+  for(let i=0;i<nPayments;i++){ const chg=b*r; interest+=chg; b=b+chg-payment; if(b<0)b=0; }
+  return {balance:Math.max(b,0),interest};
+}
+
+function calc(){
+  const payoff=+$('payoff').value||0, rate=+$('rate').value||0,
+        months=+$('months').value||0, pmt=+$('pmt').value||0,
+        value=+$('value').value||0, priv=+$('private').value||0;
+  const gap=payoff-value;
+  const eq=$('equity');
+  if(gap>0){
+    eq.className='equity';
+    eq.innerHTML=`You owe <b class="owes">${fmt(payoff)}</b> on a car worth ${fmt(value)}. <b class="owes">Negative equity: ${fmt(gap)}</b>. Every path below costs real money — the question is which costs the LEAST.`;
+  } else {
+    eq.className='equity ok';
+    eq.innerHTML=`You have <b style="color:var(--good)">${fmt(-gap)}</b> of equity. You're not trapped — compare exits anyway to find the cheapest ride out.`;
+  }
+
+  const keep=amortBalance(payoff,rate,Math.min(months,HORIZON),pmt);
+  const keepInterest=amortBalance(payoff,rate,Math.min(months,HORIZON),pmt).interest;
+  const remainingPmts=Math.min(months,HORIZON);
+  const keepTotal=pmt*remainingPmts; // cash out over horizon (balance ignored as cost)
+  const keepCost=keepInterest; // true cost = interest only; principal is the asset... but car depreciates. Use interest as cost of keeping.
+
+  // Paths: cost = money spent over horizon that doesn't come back as ownership value we keep
+  // Baseline: keep paying. Cost = interest paid.
+  // Pay gap cash + cheaper car: gap cash now + assume cheaper car payment replaces current (compare deltas is complex) -> model: pay gap, sell, buy car worth value+gap? Simplify: cost = gap cash + interest saved is zero since loan gone. We'll compute vs baseline: net delta.
+  const paths=[];
+
+  // 1. Keep & pay off
+  paths.push({
+    name:'Keep & pay it off',
+    desc:`Stay the course: ${fmt(pmt)}/mo for ${months} months at ${rate}% interest.`,
+    cost:keepCost,
+    interest:keepCost,
+    monthly:pmt,
+    note:months<=HORIZON?`Loan dies in ${months} mo`:`Still ${fmt(keep.balance)} owed at month ${HORIZON}`
+  });
+
+  // 2. Sell private, eat the gap (from savings)
+  const privGap=Math.max(priv-payoff,0);
+  const privProceeds=payoff-priv; // cash needed
+  paths.push({
+    name:'Sell private + eat the gap',
+    desc:`Sell at ${fmt(priv)}, payoff ${fmt(payoff)}, cover ${fmt(Math.max(privGap,0))} from savings. Loan gone.`,
+    cost:Math.max(privGap,0),
+    monthly:0,
+    note:privGap>0?`You need ${fmt(privGap)} cash — but payment freed`:'You even profit!'
+  });
+
+  // 3. Sell to CarMax/dealer instant, eat the gap
+  const instGap=Math.max(gap,0);
+  paths.push({
+    name:'Instant cash offer + gap',
+    desc:`CarMax-style offer ${fmt(value)}, cover ${fmt(instGap)} gap. Fastest exit, worst price.`,
+    cost:instGap,
+    monthly:0,
+    note:`${fmt(priv-instGap>0?priv-value:0)} less than private sale`
+  });
+
+  // 4. Refi (assume lender accepts, rate drops to 6.0)
+  const r2=6.0/100/12;
+  let bal=payoff, newPmt=0;
+  if(months>0){ newPmt=bal*r2/(1-Math.pow(1+r2,-months)); }
+  const refiInterest=amortBalance(payoff,6.0,Math.min(months,HORIZON),newPmt).interest;
+  paths.push({
+    name:'Refinance (if approved)',
+    desc:`Credit-union refi at 6.0%: payment drops to ${fmt(newPmt)}/mo. Ask: "will you finance payoff − gap?"`,
+    cost:refiInterest,
+    monthly:newPmt,
+    note:`Saves ${fmt(Math.max(keepCost-refiInterest,0))} in interest vs keeping`
+  });
+
+  // 5. Trade & roll over (dealer favorite) — rolled gap into a 5-yr loan at 8.9%
+  const rolled=payoff-priv; // roll the private gap? Dealers roll payoff-offer gap:
+  const rollAmt=Math.max(payoff-value,0);
+  const newLoan=value+rollAmt; // buying a similar car
+  const r3=8.9/100/12, term3=60;
+  const rollPmt=newLoan*r3/(1-Math.pow(1+r3,-term3));
+  const rollInterest=amortBalance(newLoan,8.9,Math.min(HORIZON,term3),rollPmt).interest;
+  paths.push({
+    name:'Trade & roll the gap',
+    desc:`Dealer rolls ${fmt(rollAmt)} into a new ${fmt(newLoan)} loan at 8.9%, 60 mo. Feels like a fresh start. Isn't.`,
+    cost:rollInterest+rollAmt*0, // interest + you financed phantom value
+    monthly:rollPmt,
+    redflag:true,
+    note:`You're financing ${fmt(rollAmt)} of car that never existed`
+  });
+
+  // Rank by cost
+  const withDelta=paths.map(p=>({...p,delta:p.cost-paths[0].cost}));
+  // For roll: add the phantom amount as true cost since it's depreciating dead weight
+  withDelta[4].cost+=withDelta[4].note.includes('never existed')?0:0;
+  // adjust: rolled gap is money spent
+  const minCost=Math.min(...withDelta.map(p=>p.cost));
+  const winIdx=withDelta.findIndex(p=>p.cost===minCost);
+
+  const cardsEl=$('cards'); cardsEl.innerHTML='';
+  withDelta.forEach((p,i)=>{
+    const c=document.createElement('div');
+    c.className='card'+(i===winIdx?' win':'');
+    c.innerHTML=`
+      ${i===winIdx?'<div class="badge">CHEAPEST EXIT</div>':''}
+      <h3>${p.redflag?'⚠️ ':''}${p.name}</h3>
+      <div class="desc">${p.desc}</div>
+      <div class="stat"><span>Cost (interest/gap cash)</span><span class="v ${p.cost>paths[0].cost?'bad':p.cost<paths[0].cost?'good':''}">${fmt(p.cost)}</span></div>
+      <div class="stat"><span>Monthly outflow</span><span class="v">${fmt(p.monthly)}</span></div>
+      <div class="stat total"><span>vs keeping</span><span class="v ${p.delta>0?'bad':p.delta<0?'good':''}">${p.delta>0?'+':''}${fmt(p.delta)}</span></div>
+      <div class="stat"><span></span><span class="v" style="font-size:11px;color:var(--dim)">${p.note}</span></div>`;
+    cardsEl.appendChild(c);
+  });
+
+  const win=withDelta[winIdx];
+  const roll=withDelta[4];
+  $('verdict').innerHTML=`<b>Verdict:</b> ${win.name} is your cheapest exit at <b>${fmt(win.cost)}</b> total cost`+
+    (win.delta<0?` — saves you <b>${fmt(-win.delta)}</b> vs keeping the loan.`:`.`)+
+    (roll.cost>win.cost?` The dealer's "easy fix" (rolling ${fmt(rollAmt)}) costs <b style="color:var(--bad)">${fmt(roll.cost-win.cost)} more</b>. That's the number they don't say out loud.`:'');
+
+  // checklist
+  const lists={
+    0:["Keep paying on time — every on-time payment is your only refi leverage.","Set a value-check reminder quarterly (KBB + one instant offer).","The moment equity turns positive, refi or sell — don't wait for the loan to die."],
+    1:["Get your payoff letter (lenders must send within ~10 days of request).","Get 3 instant offers (CarMax, Carvana, dealer) as your price floor.","List private: photos, clean title in hand, post paid-off-value minus 10%.","Meet at a bank/credit union — they do title + payment escrow in person.","Bring the ${fmt(Math.max(privGap,0))} gap; wire at transfer, never before."],
+    2:["Request payoff letter and confirm the exact 10-day payoff amount.","Book the instant-offer appointment; bring title if you own it outright elsewhere.","Bring ID + proof of the gap funds; they cut one check for payoff, one for you.","Confirm lien release arrives in mail within 30 days — call if not."],
+    3:["Call 2-3 credit unions FIRST (not your current lender). Ask: \"Will you refinance a payoff of ${fmt(payoff)} minus ${fmt(Math.max(gap,0))}?\"","Check your credit score free before calling — know your tier.","Get 2 written quotes; ask for APR, term, and any prepay penalty (usually none).","Sign, and confirm the old lien is released at funding — never pay twice."],
+    4:["Get the out-the-door price of the NEW car in writing, separate from trade-in.","Ask them to strike the negative-equity line — if they refuse, walk; the math above is why.","If you must roll: negotiate the new car price down first, roll second. Never both at list.","Read the new contract's total-of-payments line before signing. That's your real price."]
+  };
+  const cl=lists[winIdx]||lists[0];
+  $('checklistName').textContent=win.name;
+  $('checklist').innerHTML=cl.map(x=>`<li>${x}</li>`).join('');
+}
+
+function trap(){
+  const price=+$('tPrice').value||0, down=+$('tDown').value||0,
+        pmt=+$('tPmt').value||0, term=+$('tTerm').value||0;
+  const financed=price-down;
+  const totalPaid=pmt*term;
+  const interest=totalPaid-financed;
+  const estRate=((Math.pow(pmt*term/financed,1/term)-1))*12*100*(term/60); // rough
+  const out=$('trapout');
+  out.classList.add('show');
+  const verdict=interest>financed*0.25
+    ?`<span class="redflag">RED FLAG:</span> You'll pay ${fmt(totalPaid)} for a ${fmt(price)} car — ${fmt(interest)} in interest over ${term} months. This is a payment-shaped trap.`
+    :`Total ${fmt(totalPaid)} on a ${fmt(price)} car — ${fmt(interest)} interest. Not insane, but compare it against paying cash elsewhere.`;
+  out.innerHTML=`<b>True total:</b> ${fmt(totalPaid)} · <b>Interest:</b> ${fmt(interest)} · <b>Financed:</b> ${fmt(financed)}<br>${verdict}<br><span style="color:var(--dim);font-size:12px">Rule of thumb: if the dealer answers "what payment works for you?", they're optimizing their commission, not your total.</span>`;
+}
+
+document.querySelectorAll('input').forEach(i=>i.addEventListener('input',calc));
+calc();
+</script>
+</body>
+</html>
