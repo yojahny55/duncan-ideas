@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caretake 🪴 — the caretaker layer for the agent-built app era</title>
+<meta name="description" content="Anyone can build an app now. Can you keep it alive? Vitals checks, data lifeboat, handover kits and dignified end-of-life for agent-built apps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700;9..144,900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#0C120E;          /* ink green — the night */
+  --panel:#131C15;           /* greenhouse panel */
+  --panel-2:#182219;
+  --line:#243126;
+  --lamp:#FFC66D;            /* the nightlight left on */
+  --lamp-dim:#8a6c3a;
+  --tend:#4ADE80;            /* tended green */
+  --risk:#F5A623;            /* risk amber */
+  --exposed:#E5484D;         /* exposure red */
+  --orphan:#8B93A7;          /* orphaned gray */
+  --paper:#F5EFDF;           /* plant-tag cream */
+  --ink:#1A2318;
+  --text:#E8EFE6;
+  --muted:#93A18F;
+  --radius:14px;
+  --mono:'JetBrains Mono',monospace;
+  --disp:'Fraunces',serif;
+  --body:'Inter',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--ground);color:var(--text);font-family:var(--body);line-height:1.55;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(1200px 500px at 70% -10%,rgba(255,198,109,.07),transparent 60%),
+             radial-gradient(900px 400px at 10% 110%,rgba(74,222,128,.05),transparent 60%)}
+main,header,footer{position:relative;z-index:1}
+.wrap{max-width:1060px;margin:0 auto;padding:0 20px}
+h1,h2,h3,.disp{font-family:var(--disp)}
+.mono{font-family:var(--mono)}
+a{color:var(--lamp)}
+
+/* ---------- top bar ---------- */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--disp);font-weight:700;font-size:1.25rem;letter-spacing:.2px}
+.logo .bulb{width:12px;height:12px;border-radius:50%;background:var(--lamp);box-shadow:0 0 14px 3px rgba(255,198,109,.55);animation:flicker 4s infinite}
+@keyframes flicker{0%,93%,100%{opacity:1}94%{opacity:.55}96%{opacity:.9}98%{opacity:.6}}
+.topbar nav a{color:var(--muted);text-decoration:none;margin-left:18px;font-size:.9rem}
+.topbar nav a:hover{color:var(--lamp)}
+
+/* ---------- hero ---------- */
+.hero{padding:44px 0 26px;text-align:center}
+.kicker{display:inline-block;font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--lamp);border:1px solid rgba(255,198,109,.35);border-radius:999px;padding:6px 14px;margin-bottom:20px;background:rgba(255,198,109,.06)}
+.hero h1{font-size:clamp(2rem,5.4vw,3.4rem);font-weight:900;line-height:1.08;letter-spacing:-.5px}
+.hero h1 em{font-style:italic;color:var(--lamp)}
+.hero p.sub{max-width:640px;margin:16px auto 0;color:var(--muted);font-size:1.05rem}
+.hero p.sub strong{color:var(--text)}
+
+/* ---------- check machine ---------- */
+.machine{margin:34px auto 0;max-width:720px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.machine label{display:block;text-align:left;font-size:.8rem;color:var(--muted);margin-bottom:8px;font-weight:600;letter-spacing:.03em}
+.urlrow{display:flex;gap:10px;flex-wrap:wrap}
+.urlrow input{flex:1;min-width:240px;background:var(--ground);border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:var(--mono);font-size:.9rem;padding:13px 14px;outline:none}
+.urlrow input:focus{border-color:var(--lamp-dim);box-shadow:0 0 0 3px rgba(255,198,109,.12)}
+.btn{border:none;border-radius:10px;padding:13px 22px;font-weight:700;font-size:.95rem;cursor:pointer;font-family:var(--body);transition:transform .12s,box-shadow .12s,background .2s}
+.btn:active{transform:translateY(1px)}
+.btn-lamp{background:var(--lamp);color:#241a08;box-shadow:0 6px 22px rgba(255,198,109,.25)}
+.btn-lamp:hover{box-shadow:0 8px 28px rgba(255,198,109,.4)}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+.btn-ghost:hover{color:var(--text);border-color:var(--lamp-dim)}
+.samples{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{font-family:var(--mono);font-size:.74rem;color:var(--muted);border:1px dashed var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;background:transparent}
+.chip:hover{color:var(--lamp);border-color:var(--lamp-dim)}
+
+/* scan log */
+.scanlog{margin-top:18px;text-align:left;font-family:var(--mono);font-size:.8rem;display:none}
+.scanlog.open{display:block}
+.scanline{padding:5px 0;color:var(--muted);opacity:0;animation:rise .3s forwards}
+.scanline .ok{color:var(--tend)} .scanline .bad{color:var(--exposed)} .scanline .warn{color:var(--risk)}
+@keyframes rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ---------- results ---------- */
+.results{display:none;margin-top:26px;text-align:left}
+.results.open{display:block;animation:rise .4s}
+.scoreband{display:flex;align-items:center;gap:22px;flex-wrap:wrap;background:var(--panel-2);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.scorenum{font-family:var(--disp);font-weight:900;font-size:4rem;line-height:1;color:var(--exposed)}
+.scorenum .of{font-size:1.2rem;color:var(--muted);font-weight:400}
+.verdict{font-family:var(--mono);font-weight:700;letter-spacing:.18em;font-size:1rem;color:var(--exposed);border:3px solid var(--exposed);border-radius:8px;padding:8px 16px;transform:rotate(-6deg);text-transform:uppercase;animation:stamp .35s cubic-bezier(.2,2.4,.4,1)}
+@keyframes stamp{from{transform:rotate(-6deg) scale(2.2);opacity:0}to{transform:rotate(-6deg) scale(1);opacity:1}}
+.scoremeta{color:var(--muted);font-size:.86rem;max-width:340px}
+
+.dials{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
+.dial{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:14px}
+.dial h4{font-family:var(--body);font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:8px}
+.dial .val{font-family:var(--mono);font-size:1.5rem;font-weight:700}
+.bar{height:6px;border-radius:4px;background:var(--ground);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+
+/* plant tag report card */
+.planttag{margin:22px auto 0;max-width:560px;background:var(--paper);color:var(--ink);border-radius:6px 6px 0 0;padding:26px 26px 30px;position:relative;box-shadow:0 24px 60px rgba(0,0,0,.5);transform:rotate(.6deg)}
+.planttag::after{content:"";position:absolute;left:0;right:0;bottom:-12px;height:12px;
+  background:linear-gradient(-45deg,transparent 8px,var(--paper) 0) 0 0/16px 16px repeat-x,
+             linear-gradient(45deg,transparent 8px,var(--paper) 0) 0 0/16px 16px repeat-x;
+  transform:scaleY(-1)}
+.planttag .hole{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:34px;height:10px;border-radius:6px;background:var(--ground);box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}
+.planttag h3{font-family:var(--disp);font-size:1.3rem;font-weight:700;margin-top:8px}
+.planttag .tagurl{font-family:var(--mono);font-size:.74rem;color:#5a6455;margin:2px 0 14px}
+.planttag table{width:100%;border-collapse:collapse;font-size:.86rem}
+.planttag td{padding:7px 0;border-bottom:1px dashed #cfc6ae;vertical-align:top}
+.planttag td:first-child{font-family:var(--mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:#6b7563;width:38%;padding-right:10px}
+.planttag .flag{color:#b3261e;font-weight:700}
+.planttag .fine{color:#2f7d4f;font-weight:600}
+.planttag .stampbox{margin-top:16px;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:.72rem;color:#6b7563}
+.planttag .ministamp{border:2px solid var(--exposed);color:var(--exposed);border-radius:6px;padding:4px 10px;transform:rotate(-4deg);font-weight:700;letter-spacing:.14em}
+
+.findings{margin-top:26px;display:grid;gap:10px}
+.finding{display:flex;gap:12px;background:var(--panel-2);border:1px solid var(--line);border-left:4px solid var(--risk);border-radius:10px;padding:13px 15px;font-size:.9rem}
+.finding.crit{border-left-color:var(--exposed)}
+.finding.good{border-left-color:var(--tend)}
+.finding .ic{font-size:1.05rem}
+.finding b{display:block;margin-bottom:2px}
+.finding span{color:var(--muted);font-size:.84rem}
+
+.carelog{margin-top:26px;background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:18px}
+.carelog h4{font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-bottom:12px}
+.carelog .entry{display:flex;gap:12px;font-family:var(--mono);font-size:.78rem;padding:6px 0;color:var(--muted)}
+.carelog .entry .t{color:var(--lamp-dim);white-space:nowrap}
+
+.ctarow{display:flex;gap:12px;justify-content:center;margin:30px 0 8px;flex-wrap:wrap}
+
+/* ---------- sections ---------- */
+section{padding:56px 0}
+.sec-kicker{font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--lamp);margin-bottom:10px}
+h2.sec{font-size:clamp(1.5rem,3.4vw,2.2rem);font-weight:700;letter-spacing:-.3px;margin-bottom:10px}
+p.lede{color:var(--muted);max-width:640px}
+
+.pillars{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:28px}
+.pillar{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px;transition:transform .15s,border-color .2s}
+.pillar:hover{transform:translateY(-3px);border-color:var(--lamp-dim)}
+.pillar .emo{font-size:1.6rem}
+.pillar h3{margin:10px 0 6px;font-size:1.15rem}
+.pillar .verb{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--lamp)}
+.pillar p{color:var(--muted);font-size:.88rem;margin-top:8px}
+
+.wave{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:26px}
+.wavecard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.wavecard .n{font-family:var(--disp);font-weight:900;font-size:2rem;color:var(--lamp)}
+.wavecard p{color:var(--muted);font-size:.84rem;margin-top:4px}
+.wavecard .src{font-family:var(--mono);font-size:.66rem;color:var(--lamp-dim);margin-top:8px;display:block}
+
+/* handover kit */
+.kitstack{margin-top:26px;display:grid;gap:10px;max-width:640px}
+.kitdoc{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kitdoc .doc{width:34px;height:42px;border-radius:4px;background:var(--paper);position:relative;flex:none}
+.kitdoc .doc::before{content:"";position:absolute;top:8px;left:6px;right:6px;height:2px;background:#b9ae90;box-shadow:0 6px 0 #b9ae90,0 12px 0 #b9ae90,0 18px 0 #b9ae90}
+.kitdoc b{font-size:.92rem;display:block}
+.kitdoc span{color:var(--muted);font-size:.8rem}
+
+/* pricing */
+.tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:28px}
+.tier{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px;position:relative}
+.tier.hot{border-color:var(--lamp-dim);background:linear-gradient(180deg,rgba(255,198,109,.06),var(--panel))}
+.tier .tag{position:absolute;top:-11px;left:20px;background:var(--lamp);color:#241a08;font-family:var(--mono);font-size:.64rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;border-radius:999px;padding:4px 10px}
+.tier h3{font-size:1.05rem}
+.tier .price{font-family:var(--disp);font-weight:900;font-size:2.1rem;margin:8px 0 2px}
+.tier .price small{font-family:var(--body);font-weight:400;font-size:.8rem;color:var(--muted)}
+.tier ul{list-style:none;margin-top:14px}
+.tier li{font-size:.85rem;color:var(--muted);padding:5px 0 5px 22px;position:relative}
+.tier li::before{content:"🪴";position:absolute;left:0;font-size:.75rem;top:7px}
+.tier li.no::before{content:"—"}
+
+/* end of life */
+.ritual{max-width:640px;margin:26px auto 0;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:26px}
+.ritual .step{display:flex;gap:14px;padding:12px 0;border-bottom:1px dashed var(--line);align-items:flex-start}
+.ritual .step:last-child{border-bottom:none}
+.ritual .num{font-family:var(--mono);color:var(--lamp);font-size:.8rem;border:1px solid var(--lamp-dim);border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;flex:none}
+.ritual b{display:block;font-size:.92rem}
+.ritual span{color:var(--muted);font-size:.82rem}
+
+footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:.8rem;text-align:center}
+footer .mono{font-size:.7rem}
+
+@media (max-width:640px){
+  .scoreband{flex-direction:column;align-items:flex-start}
+  .topbar nav{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="topbar">
+  <div class="logo"><span class="bulb"></span>Caretake</div>
+  <nav>
+    <a href="#check">Vitals Check</a>
+    <a href="#pillars">What it does</a>
+    <a href="#wave">The wave</a>
+    <a href="#pricing">Pricing</a>
+  </nav>
+</header>
+
+<main>
+<section class="hero" id="check">
+  <span class="kicker">For the agent-built app era · Dec 2026</span>
+  <h1>Anyone can build an app now.<br><em>Can you keep it alive?</em></h1>
+  <p class="sub">Grok Bot ships apps with hosting, databases and logins in one conversation. <strong>35,000 of them were already sitting on the internet with no authentication.</strong> Caretake is the caretaker layer: vitals, a data lifeboat, handover kits, and a dignified end-of-life — for the apps nobody tends.</p>
+
+  <div class="machine">
+    <label for="appurl">RUN A FREE VITALS CHECK — PASTE ANY AGENT-APP URL</label>
+    <div class="urlrow">
+      <input id="appurl" type="text" placeholder="https://your-app.grok.app" spellcheck="false">
+      <button class="btn btn-lamp" id="scanbtn" onclick="runScan()">🩺 Check</button>
+    </div>
+    <div class="samples">
+      <span style="color:var(--muted);font-size:.74rem;align-self:center">try:</span>
+      <button class="chip" onclick="loadSample('church')">⛪ st.marcus-signup.grok.app</button>
+      <button class="chip" onclick="loadSample('drum')">🧮 drum-machine.grok.app</button>
+    </div>
+
+    <div class="scanlog" id="scanlog"></div>
+
+    <div class="results" id="results">
+      <div class="scoreband">
+        <div>
+          <div class="scorenum" id="scorenum">0<span class="of">/100</span></div>
+        </div>
+        <div>
+          <div class="verdict" id="verdict">EXPOSED</div>
+        </div>
+        <div class="scoremeta" id="scoremeta">Built 41 days ago. Nobody has checked on it. Two of your findings need action today.</div>
+      </div>
+
+      <div class="dials">
+        <div class="dial"><h4>Alive</h4><div class="val" id="d-alive" style="color:var(--tend)">92</div><div class="bar"><i id="b-alive" style="width:0%;background:var(--tend)"></i></div></div>
+        <div class="dial"><h4>Leaking</h4><div class="val" id="d-leak" style="color:var(--exposed)">18</div><div class="bar"><i id="b-leak" style="width:0%;background:var(--exposed)"></i></div></div>
+        <div class="dial"><h4>Recoverable</h4><div class="val" id="d-rec" style="color:var(--risk)">5</div><div class="bar"><i id="b-rec" style="width:0%;background:var(--risk)"></i></div></div>
+        <div class="dial"><h4>Tended</h4><div class="val" id="d-tend" style="color:var(--risk)">12</div><div class="bar"><i id="b-tend" style="width:0%;background:var(--risk)"></i></div></div>
+      </div>
+
+      <div class="planttag" id="planttag">
+        <div class="hole"></div>
+        <h3 id="tag-name">⛪ St. Marcus Sign-Up Sheet</h3>
+        <div class="tagurl" id="tag-url">st.marcus-signup.grok.app · built with Grok Bot · day 41</div>
+        <table>
+          <tr><td>Users &amp; data</td><td id="tag-data">312 sign-ups · 1,847 entries</td></tr>
+          <tr><td>Data exit</td><td class="flag" id="tag-exit">NONE — no export route, no backup, ever</td></tr>
+          <tr><td>Public surface</td><td class="flag" id="tag-surface">/admin reachable without sign-in · open directory listing</td></tr>
+          <tr><td>Next of kin</td><td class="flag" id="tag-kin">Builder inactive 90 days — app is one takedown away from orphaned</td></tr>
+          <tr><td>Care status</td><td class="fine" id="tag-care">Unmonitored. No alerts. No guardian.</td></tr>
+        </table>
+        <div class="stampbox">
+          <span id="tag-date">checked 2026-12-18 01:00 EST</span>
+          <span class="ministamp" id="tag-stamp">EXPOSED</span>
+        </div>
+      </div>
+
+      <div class="findings" id="findings"></div>
+
+      <div class="carelog">
+        <h4>Care Log — what a tended app looks like</h4>
+        <div class="entry"><span class="t">12-18 01:00</span><span>vitals check · 4/4 probes ok · no exposure changes</span></div>
+        <div class="entry"><span class="t">12-17 01:00</span><span>data lifeboat · export 1,912 rows → owner vault ✓</span></div>
+        <div class="entry"><span class="t">12-16 14:22</span><span>alert resolved · /admin now behind sign-in (builder fixed via Caretake guide)</span></div>
+        <div class="entry"><span class="t">12-15 01:00</span><span>weekly report sent to church office · guardian badge refreshed</span></div>
+      </div>
+
+      <div class="ctarow">
+        <button class="btn btn-lamp" onclick="document.getElementById('pricing').scrollIntoView()">🪴 Tend this app — $12/mo</button>
+        <button class="btn btn-ghost" onclick="alert('Handover Kit preview: docs + data bundle + ownership transfer + user letter. Ships with any Tend plan.')">📦 Hand it off</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pillars">
+  <div class="sec-kicker">The care loop</div>
+  <h2 class="sec">Four verbs. One caretaker.</h2>
+  <p class="lede">Building got free on December 14. Keeping something alive didn't. Caretake owns the part after the Publish button.</p>
+  <div class="pillars">
+    <div class="pillar">
+      <span class="verb">Check</span>
+      <h3>🩺 App Vitals</h3>
+      <p>Free forever. Is it up? Is it leaking? Can the data be recovered? Who's next of kin? One URL in, a plain-English Vitals Report Card out — passive checks only, builder consent required.</p>
+    </div>
+    <div class="pillar">
+      <span class="verb">Tend</span>
+      <h3>🪴 The Care Loop</h3>
+      <p>Weekly vitals, exposure alerts the moment the public surface worsens, scheduled exports to storage the OWNER controls, and a guardian badge so the app's users know someone's watching.</p>
+    </div>
+    <div class="pillar">
+      <span class="verb">Hand Off</span>
+      <h3>📦 The Handover Kit</h3>
+      <p>The pastor is moving. The teacher graduates. The freelancer churns. Generated docs, data bundle, ownership transfer, migration guide, and a letter to every user. The app moves with them.</p>
+    </div>
+    <div class="pillar">
+      <span class="verb">Rest</span>
+      <h3>🕯️ End of Life, With Dignity</h3>
+      <p>Most agent-apps die. Most die abandoned and unannounced. A sunset checklist, user notifications, full data return, and an archived snapshot — the difference between 💀 ORPHANED and a clean farewell.</p>
+    </div>
+  </div>
+</section>
+
+<section id="wave">
+  <div class="sec-kicker">Why now — the Cambrian explosion</div>
+  <h2 class="sec">The gate got low. The graveyard didn't.</h2>
+  <div class="wave">
+    <div class="wavecard">
+      <div class="n">9.5M</div>
+      <p>views on Grok Bot's Dec 14 launch post: "build and deploy apps, with hosting, a database, and user sign-in built in."</p>
+      <span class="src">x.com/bot · doomers.ai · Dec 14 2026</span>
+    </div>
+    <div class="wavecard">
+      <div class="n">35,000+</div>
+      <p>Grok-built business apps found accessible without authentication — ICU patient info, plaintext passwords, 6 Fortune 500 companies.</p>
+      <span class="src">Claroc via PYMNTS · Nov 2026</span>
+    </div>
+    <div class="wavecard">
+      <div class="n">9,000+</div>
+      <p>apps listed in GrokApps.Rocks within weeks of the launch. Discovery is being handled. Durability is not.</p>
+      <span class="src">readmultiplex.com · Dec 15 2026</span>
+    </div>
+    <div class="wavecard">
+      <div class="n">0</div>
+      <p>warranty. The official docs: "the company provides the tools, not a warranty… what you build and publish is yours, and so is the responsibility for it."</p>
+      <span class="src">docs.grok.com · Apps</span>
+    </div>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="sec-kicker">Pricing</div>
+  <h2 class="sec">Under one hour of a contractor's "quick fix."</h2>
+  <div class="tiers">
+    <div class="tier">
+      <h3>Check</h3>
+      <div class="price">$0<small> forever</small></div>
+      <ul>
+        <li>1 app · monthly vitals check</li>
+        <li>Passive exposure check</li>
+        <li>Public vitals page + badge</li>
+        <li>Shareable Plant Tag report card</li>
+        <li class="no">alerts, backups, handover</li>
+      </ul>
+    </div>
+    <div class="tier hot">
+      <span class="tag">Most tended</span>
+      <h3>Tend</h3>
+      <div class="price">$12<small> /mo per app</small></div>
+      <ul>
+        <li>Weekly vitals + Care Log</li>
+        <li>Exposure alerts</li>
+        <li>Data Lifeboat scheduled exports</li>
+        <li>Handover Kit + End-of-Life ritual</li>
+        <li>Guardian badge for your users</li>
+      </ul>
+    </div>
+    <div class="tier">
+      <h3>Studio</h3>
+      <div class="price">$39<small> /mo · 10 apps</small></div>
+      <ul>
+        <li>White-label client health pages</li>
+        <li>Monthly client health reports</li>
+        <li>SLA templates</li>
+        <li>For builders-as-a-service: the ops layer that turns "I made this for free" into "$99/mo per client"</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-kicker">End of life</div>
+  <h2 class="sec">The app's will.</h2>
+  <p class="lede">When an app must die, it shouldn't die alone at 3 AM with 312 sign-ups' data inside it.</p>
+  <div class="ritual">
+    <div class="step"><span class="num">1</span><div><b>Sunset checklist</b><span>What dies with it: accounts, entries, integrations, secrets, domain.</span></div></div>
+    <div class="step"><span class="num">2</span><div><b>User notification</b><span>Templates that actually read human — sent to every account, in plain language.</span></div></div>
+    <div class="step"><span class="num">3</span><div><b>Data return package</b><span>Every user gets their data back. Every record exported to the owner's vault.</span></div></div>
+    <div class="step"><span class="num">4</span><div><b>Archived snapshot</b><span>A static, preserved copy — so the record outlives the server.</span></div></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>🪴 <strong>Caretake</strong> — passive checks only, builder consent required, findings never sold. The nightlight stays on.</p>
+    <p class="mono" style="margin-top:6px">Duncan's Daily App Ideas · 2026-12-18 · source: X/Twitter (Grok Bot launch + Isenberg thread + Claroc/PYMNTS)</p>
+  </div>
+</footer>
+
+</div>
+
+<script>
+const SAMPLES = {
+  church: {
+    url: "st.marcus-signup.grok.app",
+    name: "⛪ St. Marcus Sign-Up Sheet",
+    built: "built with Grok Bot · day 41",
+    score: 34, verdict: "EXPOSED", color: "var(--exposed)",
+    meta: "Built 41 days ago. Nobody has checked on it. Two of your findings need action today.",
+    dials: {alive:92, leak:18, rec:5, tend:12},
+    tag: {
+      data: "312 sign-ups · 1,847 entries",
+      exit: "NONE — no export route, no backup, ever",
+      surface: "/admin reachable without sign-in · open directory listing",
+      kin: "Builder inactive 90 days — app is one takedown away from orphaned",
+      care: "Unmonitored. No alerts. No guardian."
+    },
+    stamp: "EXPOSED",
+    findings: [
+      {ic:"🔴", crit:true, t:"/admin has no authentication", s:"Anyone with the link can view and edit every family's contact info. Fix: enable sign-in — Caretake's guide walks you through it in 4 minutes."},
+      {ic:"🟠", t:"Open directory listing on /uploads", s:"Volunteer photo uploads are enumerable. Passive probe only — we did not access any file."},
+      {ic:"🟠", t:"No data export path configured", s:"1,847 entries live on platform infrastructure with zero backup. One TOS takedown = gone."},
+      {ic:"⚪", t:"Builder inactive 90 days", s:"No changelog activity, no logins. Assign a next of kin before something happens."}
+    ]
+  },
+  drum: {
+    url: "drum-machine.grok.app",
+    name: "🧮 Launch Demo Drum Machine",
+    built: "built with Grok Bot · day 4",
+    score: 88, verdict: "TENDED", color: "var(--tend)",
+    meta: "Fresh app, already tended. One optional improvement left.",
+    dials: {alive:100, leak:6, rec:82, tend:74},
+    tag: {
+      data: "0 sign-ups · no personal data collected",
+      exit: "Daily export to owner vault ✓ (Data Lifeboat active)",
+      surface: "Clean — no exposed paths, TLS ok, no directory listings",
+      kin: "Builder active today · next of kin assigned",
+      care: "Monitored hourly. Guardian badge live. Last export 2h ago."
+    },
+    stamp: "TENDED",
+    findings: [
+      {ic:"🟢", good:true, t:"Public surface clean", s:"All 14 probed paths respond as intended. No listings, no config leaks."},
+      {ic:"🟢", good:true, t:"Data Lifeboat active", s:"Nightly exports to the owner's vault. Recovery tested 2h ago — restore in 41 seconds."},
+      {ic:"🟡", t:"No custom domain yet", s:"Optional: a real domain makes handover and end-of-life cleaner later."}
+    ]
+  }
+};
+
+let scanning = false;
+function loadSample(k){
+  document.getElementById('appurl').value = "https://" + SAMPLES[k].url;
+  runScan();
+}
+
+function runScan(){
+  if(scanning) return;
+  const input = document.getElementById('appurl').value.trim();
+  if(!input){ document.getElementById('appurl').focus(); return; }
+  scanning = true;
+  const btn = document.getElementById('scanbtn');
+  btn.textContent = "⏳ Checking…"; btn.disabled = true;
+
+  // pick sample by url match, else church demo
+  let key = 'church';
+  if(/drum|synth/i.test(input)) key = 'drum';
+  const s = SAMPLES[key];
+
+  const log = document.getElementById('scanlog');
+  const res = document.getElementById('results');
+  log.classList.add('open'); res.classList.remove('open');
+  log.innerHTML = "";
+
+  const lines = [
+    ["resolving " + s.url + " …", "ok"],
+    ["uptime probes (3 regions) … " + s.dials.alive + "% reachable", s.dials.alive > 80 ? "ok":"bad"],
+    ["passive exposure probe · 14 paths …", s.dials.leak > 10 ? "bad":"ok"],
+    ["data-exit check · export route …", s.dials.rec > 50 ? "ok":"warn"],
+    ["builder activity · last 90 days …", s.dials.tend > 50 ? "ok":"warn"],
+    ["composing Vitals Report Card …", "ok"]
+  ];
+  lines.forEach((l,i)=>{
+    setTimeout(()=>{
+      const d = document.createElement('div');
+      d.className = "scanline";
+      d.innerHTML = '<span class="'+l[1]+'">▸</span> ' + l[0];
+      log.appendChild(d);
+      if(i === lines.length-1) setTimeout(()=>showResults(s), 500);
+    }, 420*(i+1));
+  });
+}
+
+function showResults(s){
+  const res = document.getElementById('results');
+  res.classList.add('open');
+
+  // score count-up
+  const el = document.getElementById('scorenum');
+  let cur = 0;
+  const step = Math.max(1, Math.round(s.score/28));
+  const iv = setInterval(()=>{
+    cur = Math.min(s.score, cur + step);
+    el.innerHTML = cur + '<span class="of">/100</span>';
+    if(cur >= s.score) clearInterval(iv);
+  }, 28);
+  el.style.color = s.color;
+
+  const v = document.getElementById('verdict');
+  v.textContent = s.verdict; v.style.color = s.color; v.style.borderColor = s.color;
+  v.style.animation = "none"; void v.offsetWidth; v.style.animation = "";
+
+  document.getElementById('scoremeta').textContent = s.meta;
+
+  ["alive","leak","rec","tend"].forEach(k=>{
+    document.getElementById('d-'+k).textContent = s.dials[k];
+    const bar = document.getElementById('b-'+k);
+    bar.style.width = "0%";
+    setTimeout(()=>bar.style.width = s.dials[k]+"%", 60);
+  });
+  // color leaks dial by severity
+  document.getElementById('d-leak').style.color = s.dials.leak > 10 ? "var(--exposed)" : "var(--tend)";
+  document.getElementById('b-leak').style.background = s.dials.leak > 10 ? "var(--exposed)" : "var(--tend)";
+
+  document.getElementById('tag-name').textContent = s.name;
+  document.getElementById('tag-url').textContent = s.url + " · " + s.built;
+  document.getElementById('tag-data').textContent = s.tag.data;
+  const exit = document.getElementById('tag-exit');
+  exit.textContent = s.tag.exit; exit.className = s.dials.rec > 50 ? "fine" : "flag";
+  const surf = document.getElementById('tag-surface');
+  surf.textContent = s.tag.surface; surf.className = s.dials.leak > 10 ? "flag" : "fine";
+  const kin = document.getElementById('tag-kin');
+  kin.textContent = s.tag.kin; kin.className = s.dials.tend > 50 ? "fine" : "flag";
+  document.getElementById('tag-care').textContent = s.tag.care;
+  const st = document.getElementById('tag-stamp');
+  st.textContent = s.stamp; st.style.color = s.color; st.style.borderColor = s.color;
+  document.getElementById('tag-date').textContent = "checked 2026-12-18 01:00 EST";
+
+  const f = document.getElementById('findings');
+  f.innerHTML = "";
+  s.findings.forEach((x,i)=>{
+    setTimeout(()=>{
+      const d = document.createElement('div');
+      d.className = "finding" + (x.crit?" crit":"") + (x.good?" good":"");
+      d.style.animation = "rise .3s";
+      d.innerHTML = '<span class="ic">'+x.ic+'</span><div><b>'+x.t+'</b><span>'+x.s+'</span></div>';
+      f.appendChild(d);
+    }, 150*i);
+  });
+
+  scanning = false;
+  const btn = document.getElementById('scanbtn');
+  btn.textContent = "🩺 Check"; btn.disabled = false;
+  res.scrollIntoView({behavior:"smooth", block:"start"});
+}
+</script>
+</body>
+</html>
