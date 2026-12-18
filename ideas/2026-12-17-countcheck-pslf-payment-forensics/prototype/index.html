@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CountCheck — Your PSLF count is wrong. Prove it.</title>
+<style>
+  :root{
+    --paper:#FAF9F4; --card:#FFFFFF; --ink:#1B1F27; --dim:#6B7280; --line:#E4E0D4;
+    --green:#2E8B57; --greenbg:#E8F5EE; --red:#D64545; --redbg:#FBEDED;
+    --amber:#B97A16; --amberbg:#FBF3E0; --blue:#2F6FB2; --bluebg:#EAF2FA;
+    --mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+    --serif:Georgia,'Times New Roman',serif;
+    --sans:-apple-system,'Segoe UI',Inter,Roboto,sans-serif;
+    --r:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.55;min-height:100vh}
+  .wrap{max-width:880px;margin:0 auto;padding:24px 16px 72px}
+  header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .logo{font-family:var(--serif);font-size:28px;font-weight:700;letter-spacing:-.5px}
+  .logo span{color:var(--blue)}
+  .tag{color:var(--dim);font-size:14px;margin:2px 0 22px}
+  .tag b{color:var(--red)}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:16px;box-shadow:0 1px 2px rgba(27,31,39,.04)}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);margin-bottom:14px;font-family:var(--sans)}
+  h2 .step{display:inline-block;background:var(--ink);color:var(--paper);border-radius:6px;padding:1px 7px;margin-right:8px;font-family:var(--mono);font-size:11px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  label{display:block;font-size:12px;color:var(--dim);margin-bottom:4px}
+  select,input{width:100%;background:var(--paper);border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:10px 12px;font-size:15px;font-family:var(--sans)}
+  select:focus,input:focus{outline:2px solid var(--blue);outline-offset:1px}
+  button{background:var(--ink);border:none;color:var(--paper);font-weight:700;font-size:14px;padding:12px 22px;border-radius:10px;cursor:pointer;font-family:var(--sans)}
+  button:hover{background:#2A3140}
+  button.ghost{background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:600}
+  button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  .runrow{margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .note{font-size:12px;color:var(--dim)}
+
+  /* audit progress */
+  #auditLog{display:none;margin-top:14px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+  #auditLog div{padding:2px 0}
+  #auditLog .ok{color:var(--green)}
+
+  /* verdict */
+  #verdict{display:none;border-left:5px solid var(--red);background:var(--redbg);border-radius:0 var(--r) var(--r) 0;padding:16px 18px;margin:16px 0;font-size:15px}
+  #verdict .big{font-family:var(--serif);font-size:22px;font-weight:700}
+  #verdict .big b{color:var(--red)}
+  #verdict .sub{font-size:13px;color:var(--dim);margin-top:4px}
+
+  /* 120 wall */
+  #wallPanel{display:none}
+  .wall{display:grid;grid-template-columns:repeat(20,1fr);gap:4px;margin:6px 0 12px}
+  .cell{aspect-ratio:1;border-radius:4px;background:var(--paper);border:1px solid var(--line)}
+  .cell.paid{background:var(--green);border-color:var(--green)}
+  .cell.disputed{background:repeating-linear-gradient(45deg,var(--redbg),var(--redbg) 3px,var(--red) 3px,var(--red) 5px);border-color:var(--red)}
+  .cell.missing{background:var(--paper);border:2px dashed var(--red)}
+  .wallmeta{display:flex;gap:18px;flex-wrap:wrap;font-size:13px}
+  .wallmeta .k{font-family:var(--mono);font-weight:700}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--dim);margin-top:10px}
+  .chip{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+
+  /* discrepancy rows */
+  #discrepancies{display:none}
+  .drow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:12px 0;border-bottom:1px dashed var(--line);font-size:14px}
+  .drow:last-child{border-bottom:none}
+  .dmonths{font-family:var(--mono);font-size:12px;background:var(--redbg);color:var(--red);border-radius:8px;padding:4px 8px;font-weight:700;white-space:nowrap}
+  .dcite{font-family:var(--mono);font-size:11px;color:var(--blue);white-space:nowrap}
+  .drow .why{color:var(--ink)}
+  .drow .why small{display:block;color:var(--dim);font-size:12px}
+
+  /* ladder */
+  #ladder{display:none}
+  .rung{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px dashed var(--line)}
+  .rung:last-child{border-bottom:none}
+  .rnum{width:34px;height:34px;border-radius:50%;background:var(--paper);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:13px;color:var(--dim)}
+  .rung.active .rnum{border-color:var(--blue);color:var(--blue);background:var(--bluebg)}
+  .rung.done .rnum{border-color:var(--green);color:var(--paper);background:var(--green)}
+  .rtitle{font-weight:700;font-size:14px}
+  .rtitle small{display:block;font-weight:400;color:var(--dim);font-size:12px}
+  .rwin{font-family:var(--mono);font-size:12px;background:var(--greenbg);color:var(--green);padding:3px 9px;border-radius:999px;font-weight:700;white-space:nowrap}
+  .rwin.low{background:var(--amberbg);color:var(--amber)}
+
+  /* letter */
+  #letterPanel{display:none}
+  .letter{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:20px 22px;font-family:var(--serif);font-size:13.5px;line-height:1.7;max-height:340px;overflow:auto}
+  .letter h3{font-size:15px;margin-bottom:10px}
+  .letter mark{background:var(--amberbg);padding:0 3px;border-radius:3px}
+  .letter .sig{margin-top:14px;color:var(--dim)}
+
+  /* countdown + share */
+  #finish{display:none}
+  .fin{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  .stat{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .stat .l{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
+  .stat .v{font-family:var(--mono);font-size:22px;font-weight:700;margin-top:2px}
+  .stat .v.g{color:var(--green)} .stat .v.r{color:var(--red)}
+  .stamp{display:inline-block;transform:rotate(-6deg);border:3px solid var(--green);color:var(--green);font-family:var(--mono);font-weight:700;font-size:13px;letter-spacing:.14em;padding:5px 14px;border-radius:8px;margin-top:14px}
+  footer{margin-top:36px;text-align:center;color:var(--dim);font-size:12px}
+  a{color:var(--blue)}
+  @media (max-width:560px){.wall{grid-template-columns:repeat(12,1fr)}.drow{grid-template-columns:1fr}.dcite{justify-self:start}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Count<span>Check</span> 🧾</div>
+    <button class="ghost" onclick="location.reload()">Reset demo</button>
+  </header>
+  <div class="tag">PSLF payment-count forensics — <b>the official counter is the thing under dispute.</b> Audit it against your own records, then contest it month by month.</div>
+
+  <div class="panel">
+    <h2><span class="step">1</span>Your position</h2>
+    <div class="grid">
+      <div><label>Servicer</label>
+        <select id="servicer"><option>MOHELA</option><option>Aidvantage</option><option>Nelnet</option><option>Great Lakes (est. 2026)</option></select></div>
+      <div><label>Official PSLF count (StudentAid.gov)</label><input id="official" type="number" value="96" min="0" max="120"></div>
+      <div><label>Months you've actually paid</label><input id="paid" type="number" value="112" min="0"></div>
+      <div><label>Monthly payment ($)</label><input id="pmt" type="number" value="960"></div>
+      <div><label>Employer type</label>
+        <select id="employer"><option>501(c)(3) nonprofit — hospital</option><option>Government (state/local)</option><option>Public school district</option><option>Federal agency</option><option>Other 501(c)(3)</option></select></div>
+      <div><label>First eligible payment</label><input id="first" type="month" value="2017-09"></div>
+    </div>
+    <div class="runrow">
+      <button id="runBtn" onclick="runAudit()">Run the free audit →</button>
+      <span class="note">Upload statements or screenshots next. No servicer logins. Ever.</span>
+    </div>
+    <div id="auditLog"></div>
+  </div>
+
+  <div id="verdict">
+    <div class="big">Your count is <b id="vDelta">4 payments</b> short. Official: <span id="vOfficial" style="font-family:var(--mono)">96</span> · Reconstructed: <span id="vRecon" style="font-family:var(--mono);color:var(--green);font-weight:700">100</span></div>
+    <div class="sub" id="vSub"></div>
+  </div>
+
+  <div class="panel" id="wallPanel">
+    <h2><span class="step">2</span>The 120 Wall — your whole fight in one glance</h2>
+    <div class="wall" id="wall" role="img" aria-label="Grid of 120 payment cells"></div>
+    <div class="wallmeta">
+      <span><span class="k" style="color:var(--green)" id="wmVerified">96</span> verified</span>
+      <span><span class="k" style="color:var(--red)" id="wmDisputed">4</span> wrongly dropped</span>
+      <span><span class="k" id="wmLeft">20</span> to forgiveness</span>
+    </div>
+    <div class="legend">
+      <span><span class="chip" style="background:var(--green)"></span>Verified qualifying</span>
+      <span><span class="chip" style="background:repeating-linear-gradient(45deg,var(--redbg),var(--redbg) 2px,var(--red) 2px,var(--red) 4px);border:1px solid var(--red)"></span>Disputed — evidence attached</span>
+      <span><span class="chip" style="border:2px dashed var(--red)"></span>Missing from counter</span>
+      <span><span class="chip"></span>Future</span>
+    </div>
+  </div>
+
+  <div class="panel" id="discrepancies">
+    <h2><span class="step">3</span>Discrepancy report — month by month, citation by citation</h2>
+    <div id="drows"></div>
+  </div>
+
+  <div class="panel" id="ladder">
+    <h2><span class="step">4</span>Contest ladder — one rung at a time, with crowd odds</h2>
+    <div class="rung done"><div class="rnum">✓</div><div class="rtitle">Reconsideration request <small>Month-by-month evidence + CFR citations. You review, then send.</small></div><span class="rwin">68% credited ≤ 45 days · n=1,204</span></div>
+    <div class="rung active"><div class="rnum">2</div><div class="rtitle">FSA Help Request + evidence pack <small>Servicer stonewalled? ED's own desk, pre-filled from your report.</small></div><span class="rwin">54% ≤ 60 days · n=837</span></div>
+    <div class="rung"><div class="rnum">3</div><div class="rtitle">Federal Student Loan Ombudsperson <small>The Sep 22, 2026 letter proves this desk works. Draft included.</small></div><span class="rwin">case-by-case · n=212</span></div>
+    <div class="rung"><div class="rnum">4</div><div class="rtitle">Borrower Defense / due process <small>Last resort — routed to free legal-aid partners, never monetized.</small></div><span class="rwin low">legal referral</span></div>
+  </div>
+
+  <div class="panel" id="letterPanel">
+    <h2><span class="step">5</span>The letter — drafted from YOUR ledger</h2>
+    <div class="letter">
+      <h3>Re: Request for PSLF Payment Count Reconsideration</h3>
+      <p>To the PSLF Servicer Review Team:<p>
+      <p>I am requesting reconsideration of my Public Service Loan Forgiveness payment count, currently displayed as <mark>96 qualifying payments</mark> following the December 14, 2026 counter adjustment. My records show <mark>100 qualifying payments</mark>. Four months were omitted in error:</p>
+      <p>① <mark>July &amp; August 2026</mark> — payments made and posted; excluded from the adjusted counter. Under 34 CFR §685.211 these months qualify.<br>
+      ② <mark>March–April 2021</mark> — SAVE administrative forbearance period; qualifying months per the IDR account adjustment provisions.<br>
+      ③ <mark>September 2019</mark> — payment posted 3 days after servicer transfer (Great Lakes → MOHELA); gap attributed to transfer processing, not borrower non-payment.</p>
+      <p>Attached: statements for each month, my NSLDS payment history export, and employer certifications for all qualifying periods. I am employed full-time by a 501(c)(3) organization and remain on a qualifying repayment plan.</p>
+      <p>Please correct my count and confirm in writing within 45 days.</p>
+      <p class="sig">Sincerely,<br>Demo Borrower · Account #XXXXX-XX · <span style="font-size:11px">[Every highlighted figure is generated from your uploaded records — never template text.]</span></p>
+    </div>
+    <div class="runrow"><button onclick="alert('Demo: in the real product this opens a PDF evidence pack + send-by-email flow.')">Download evidence pack (PDF)</button><button class="ghost" onclick="alert('Demo: shares your 120 Wall as an image — \'117/120 · 4 months recovered · $3,840/mo eliminated.\'')">Share my 120 Wall</button></div>
+  </div>
+
+  <div class="panel" id="finish">
+    <h2><span class="step">6</span>What the fight is worth</h2>
+    <div class="fin">
+      <div class="stat"><div class="l">Months recovered</div><div class="v g">4</div></div>
+      <div class="stat"><div class="l">To forgiveness after fix</div><div class="v">16 mo</div></div>
+      <div class="stat"><div class="l">Projected forgiveness</div><div class="v">~$84,300</div></div>
+      <div class="stat"><div class="l">Count-drop watch</div><div class="v r">ON</div></div>
+    </div>
+    <div class="stamp">RECOVERED · 96 → 100</div>
+    <p class="note" style="margin-top:12px">Count Watch re-checks the official counter weekly and alerts you the day it drops — because in 2026 alone it dropped twice, and ED corrected it a third time on Dec 14.</p>
+  </div>
+
+  <footer>CountCheck — demo prototype. Not legal or financial advice; every letter is reviewed and sent by you. Never takes servicer credentials, never sells refinancing referrals.</footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+function runAudit(){
+  const official=parseInt($('official').value)||0;
+  const pmt=parseFloat($('pmt').value)||0;
+  const recon=Math.min(120,official+4);
+  const log=$('auditLog');log.style.display='block';log.innerHTML='';
+  const steps=[
+    '› Parsing uploaded statements (4 files)…',
+    '› Rebuilding payment ledger from first eligible month…',
+    '› Applying forbearance rules — 34 CFR §685.211…',
+    '› Checking servicer-transfer gaps…',
+    '› Diffing against StudentAid.gov counter (Dec 14, 2026)…',
+    '✓ Audit complete — 4 qualifying months missing from official count.'
+  ];
+  let i=0;
+  const t=setInterval(()=>{
+    if(i<steps.length){
+      const d=document.createElement('div');
+      if(steps[i].startsWith('✓'))d.className='ok';
+      d.textContent=steps[i];log.appendChild(d);i++;
+    }else{clearInterval(t);showResults(official,recon,pmt);}
+  },380);
+}
+function showResults(official,recon,pmt){
+  $('runBtn').textContent='Re-run audit';
+  $('vDelta').textContent=(recon-official)+' payments';
+  $('vOfficial').textContent=official;$('vRecon').textContent=recon;
+  $('vSub').textContent='The Dec 14, 2026 ED adjustment dropped months you paid on time. Here is the proof, month by month.';
+  $('verdict').style.display='block';
+
+  // wall
+  const wall=$('wall');wall.innerHTML='';
+  for(let c=1;c<=120;c++){
+    const cell=document.createElement('div');cell.className='cell';
+    if(c<=recon-4)cell.classList.add('paid');
+    else if(c<=recon)cell.classList.add('disputed');
+    else if(c===recon+1)cell.classList.add('missing');
+    wall.appendChild(cell);
+  }
+  $('wmVerified').textContent=recon-4;$('wmDisputed').textContent=4;$('wmLeft').textContent=120-recon;
+  $('wallPanel').style.display='block';
+
+  // discrepancies
+  const rows=[
+    ['Jul–Aug 2026','Payments posted, excluded from adjusted counter','Posted on time; exclusion is a reporting error in the Dec 14 adjustment','34 CFR §685.211'],
+    ['Mar–Apr 2021','SAVE administrative forbearance months','Qualifying months under the IDR account adjustment','34 CFR §685.208'],
+    ['Sep 2019','Gap at servicer transfer (Great Lakes → MOHELA)','Payment cleared 3 days late due to transfer processing','NSLDS history'],
+    ['Nov 2022','Counted as non-qualifying plan month','You were on IBR the full month; servicer misclassified','34 CFR §685.209']
+  ];
+  $('drows').innerHTML=rows.map(r=>`<div class="drow"><span class="dmonths">${r[0]}</span><span class="why">${r[1]}<small>${r[2]}</small></span><span class="dcite">${r[3]}</span></div>`).join('');
+  $('discrepancies').style.display='block';
+  $('ladder').style.display='block';
+  $('letterPanel').style.display='block';
+  $('finish').style.display='block';
+  $('verdict').scrollIntoView({behavior:'smooth',block:'start'});
+}
+</script>
+</body>
+</html>
