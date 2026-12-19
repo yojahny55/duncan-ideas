@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StillWaiting 🕐 — Prototype</title>
+<style>
+  :root{
+    --bg:#0e1116; --card:#171c24; --card2:#1d2430; --line:#2a3342;
+    --text:#e8edf4; --muted:#8b98aa; --accent:#4da3ff;
+    --green:#3ddc84; --orange:#ffb020; --red:#ff5d5d;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,'Segoe UI',Roboto,sans-serif}
+  body{background:var(--bg);color:var(--text);display:flex;justify-content:center;min-height:100vh;padding:24px 12px}
+  .phone{width:390px;max-width:100%;background:var(--bg);border:1px solid var(--line);border-radius:28px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  header{padding:18px 20px 12px;display:flex;align-items:center;justify-content:space-between}
+  header h1{font-size:19px}
+  header h1 span{font-size:20px}
+  .live{font-size:11px;color:var(--green);border:1px solid var(--green);border-radius:20px;padding:3px 10px}
+  .search{margin:0 20px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px;color:var(--muted);font-size:14px}
+  .tabs{display:flex;gap:8px;padding:0 20px 14px}
+  .tab{flex:1;text-align:center;padding:8px 0;border-radius:10px;font-size:13px;color:var(--muted);background:var(--card);border:1px solid var(--line);cursor:pointer}
+  .tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .feed{padding:0 20px 20px;display:flex;flex-direction:column;gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .name{font-size:15px;font-weight:600}
+  .meta{font-size:12px;color:var(--muted);margin-top:3px}
+  .badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px;white-space:nowrap}
+  .b-green{background:rgba(61,220,132,.15);color:var(--green)}
+  .b-orange{background:rgba(255,176,32,.15);color:var(--orange)}
+  .b-red{background:rgba(255,93,93,.15);color:var(--red)}
+  .wait{font-size:26px;font-weight:800;margin-top:10px}
+  .wait small{font-size:12px;font-weight:400;color:var(--muted)}
+  .bar{height:6px;background:var(--card2);border-radius:4px;margin-top:8px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:4px}
+  .heat{display:flex;gap:3px;margin-top:10px}
+  .heat i{flex:1;height:16px;border-radius:3px;background:var(--card2)}
+  .heat i.g{background:rgba(61,220,132,.55)}.heat i.o{background:rgba(255,176,32,.55)}.heat i.r{background:rgba(255,93,93,.55)}
+  .heat-label{font-size:10px;color:var(--muted);display:flex;justify-content:space-between;margin-top:4px}
+  .btn{width:100%;margin-top:12px;padding:11px;border-radius:10px;border:none;font-size:14px;font-weight:600;cursor:pointer;background:var(--accent);color:#fff}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+  .nudge{background:linear-gradient(135deg,rgba(255,176,32,.12),rgba(255,93,93,.10));border:1px solid rgba(255,176,32,.4)}
+  .nudge .name{color:var(--orange)}
+  .queue-num{font-size:44px;font-weight:800;text-align:center;margin:6px 0 2px}
+  .queue-sub{text-align:center;font-size:13px;color:var(--muted)}
+  .divider{height:1px;background:var(--line);margin:14px 0}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--card2);border:1px solid var(--accent);color:var(--text);padding:12px 18px;border-radius:12px;font-size:13px;opacity:0;transition:all .3s;max-width:340px;text-align:center;z-index:9}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  .view{display:none}.view.active{display:block}
+  .scorecard{font-family:'Courier New',monospace;background:#0a0d12;border:1px dashed var(--line);border-radius:12px;padding:14px;margin-top:12px;font-size:12px;color:var(--muted);white-space:pre-line}
+  .scorecard b{color:var(--text)}
+</style>
+</head>
+<body>
+<div class="phone">
+  <header>
+    <h1><span>🕐</span> StillWaiting</h1>
+    <div class="live">● LIVE INDEX</div>
+  </header>
+
+  <div class="search">🔍 Clinic, DMV, salon, repair shop…</div>
+
+  <div class="tabs">
+    <div class="tab active" data-view="nearby">Nearby</div>
+    <div class="tab" data-view="queue">My Queue</div>
+    <div class="tab" data-view="provider">Provider</div>
+  </div>
+
+  <!-- NEARBY -->
+  <div class="view active" id="view-nearby">
+    <div class="feed">
+      <div class="card nudge">
+        <div class="row">
+          <div>
+            <div class="name">⚠️ Before you leave</div>
+            <div class="meta">Your 11:00 AM at Bay Urgent Care</div>
+          </div>
+        </div>
+        <div class="wait" style="color:var(--orange)">+38 min <small>typical delay right now</small></div>
+        <div class="meta" style="margin-top:6px">3 of the last 4 patients waited 30+ min past schedule. Leave at 10:15 or take the 1:30 PM slot instead?</div>
+        <button class="btn" onclick="toast('📅 Moved to 1:30 PM — you saved ~40 minutes')">Reschedule to 1:30 PM</button>
+        <button class="btn ghost" onclick="toast('🚶 Nudge set: leave by 10:15 AM')">Keep 11:00 — notify me when to leave</button>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div><div class="name">Bay Urgent Care — Fowler Ave</div><div class="meta">12 check-ins today · updated 2 min ago</div></div>
+          <div class="badge b-red">🔴 +52 min</div>
+        </div>
+        <div class="wait">52 min <small>avg delay past scheduled time</small></div>
+        <div class="bar"><i style="width:82%;background:var(--red)"></i></div>
+        <div class="heat">
+          <i class="g"></i><i class="g"></i><i class="o"></i><i class="r"></i><i class="r"></i><i class="r"></i><i class="o"></i><i class="g"></i><i class="g"></i>
+        </div>
+        <div class="heat-label"><span>8 AM</span><span>today by hour</span><span>4 PM</span></div>
+        <button class="btn" onclick="switchView('queue')">Check in & join queue</button>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div><div class="name">Hillsborough Tax Office</div><div class="meta">5 check-ins today · updated 9 min ago</div></div>
+          <div class="badge b-orange">🟠 +25 min</div>
+        </div>
+        <div class="wait">25 min <small>avg delay past scheduled time</small></div>
+        <div class="bar"><i style="width:45%;background:var(--orange)"></i></div>
+        <button class="btn ghost" onclick="toast('🔔 Follow set — alerts if delay exceeds 45 min')">Follow this location</button>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div><div class="name">Fade & Co. Salon</div><div class="meta">2 check-ins today · updated 14 min ago</div></div>
+          <div class="badge b-green">🟢 On time</div>
+        </div>
+        <div class="wait">~5 min <small>avg delay past scheduled time</small></div>
+        <div class="bar"><i style="width:12%;background:var(--green)"></i></div>
+      </div>
+
+      <div class="card">
+        <div class="name">📤 Share this scorecard</div>
+        <div class="scorecard">BAY URGENT CARE — FOWLER AVE
+Today: <b>🔴 52 min avg delay</b>
+Best window: <b>Thu 1–3 PM</b>
+Worst: <b>Mon 9–11 AM (+1h12m)</b>
+via StillWaiting 🕐</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUEUE -->
+  <div class="view" id="view-queue">
+    <div class="feed">
+      <div class="card">
+        <div class="name">Bay Urgent Care — you're in line</div>
+        <div class="queue-num" id="qnum">3</div>
+        <div class="queue-sub">people ahead of you · median wait <b style="color:var(--text)">47 min</b></div>
+        <div class="divider"></div>
+        <div class="meta">You checked in at 10:42 AM. We'll buzz you when you're 2 up.</div>
+        <button class="btn" onclick="advanceQueue()">Simulate: next patient seen</button>
+        <button class="btn ghost" onclick="toast('👋 Checked out — your slot was offered to 1 nearby user')">Leave early (free the slot)</button>
+      </div>
+      <div class="card">
+        <div class="name">Delay pattern for this office</div>
+        <div class="heat" style="margin-top:10px">
+          <i class="o"></i><i class="r"></i><i class="r"></i><i class="o"></i><i class="g"></i><i class="g"></i><i class="o"></i><i class="r"></i><i class="o"></i>
+        </div>
+        <div class="heat-label"><span>Mon</span><span>delay by day</span><span>Tue</span></div>
+        <div class="meta" style="margin-top:8px">"Runs worst Mon 9–11 AM. Quietest Thu afternoon." — 34 regulars</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROVIDER -->
+  <div class="view" id="view-provider">
+    <div class="feed">
+      <div class="card">
+        <div class="name">Provider Dashboard — Bay Urgent Care</div>
+        <div class="meta" style="margin-bottom:10px">Today: 41 scheduled · 38 arrived · 2 no-shows rescued</div>
+        <div class="wait" style="font-size:20px">Publish your real delay</div>
+        <div class="meta" style="margin-top:4px">Patients who get a heads-up rate you <b style="color:var(--green)">higher</b>, not lower.</div>
+        <button class="btn" onclick="toast('📣 Pushed to 9 waiting patients: “Running 20 min late”')">Push: “Running 20 min late”</button>
+        <button class="btn ghost" onclick="toast('📺 TV widget updated: Now serving 42 · Avg wait 38 min')">Update waiting-room TV</button>
+      </div>
+      <div class="card">
+        <div class="name">Reputation recovery</div>
+        <div class="meta" style="margin-top:6px">Last 30 days: ★4.6 (was ★3.9 before delay transparency). 61% of 1-star reviews mentioned waiting; after publishing live delays, wait-mentions dropped 78%.</div>
+        <div class="bar" style="margin-top:10px"><i style="width:78%;background:var(--green)"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+function switchView(v){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.view===v));
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>switchView(t.dataset.view)));
+
+let toastTimer;
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),2600);
+}
+
+let queue=3;
+function advanceQueue(){
+  if(queue>0){
+    queue--;
+    document.getElementById('qnum').textContent=queue;
+    if(queue===2) toast('🔔 You\'re 2 up — get ready');
+    else if(queue<=1) toast('🔔 Almost your turn!');
+    else toast('✅ You\'re in the chair. Feel better!');
+  } else {
+    toast('You\'ve already been seen 🙂');
+  }
+}
+
+// simulate live index drift
+setInterval(()=>{
+  const badges=document.querySelectorAll('.badge');
+  badges.forEach(b=>{
+    if(Math.random()<0.3){
+      const m=b.textContent.match(/[+\d]+/);
+      if(m){
+        let n=parseInt(m[0]);
+        n=Math.max(3,n+Math.round((Math.random()-0.5)*8));
+        b.textContent=(b.textContent.startsWith('🟢')?'🟢 On time':(b.textContent.startsWith('🟠')?'🟠':'🔴')+' +'+n+' min');
+      }
+    }
+  });
+},5000);
+</script>
+</body>
+</html>
