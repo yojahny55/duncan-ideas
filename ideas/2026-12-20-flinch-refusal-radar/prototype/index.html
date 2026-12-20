@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flinch 🚧 — The Refusal Radar (Prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0E14; --panel:#131A26; --panel2:#1A2333; --line:#26324A;
+    --text:#E8EDF4; --muted:#8B98AA;
+    --amber:#FFB454; --coral:#E5484D; --green:#3FB950; --cyan:#58A6FF;
+    --mono:'JetBrains Mono',monospace; --disp:'Fraunces',serif; --body:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#05070B;color:var(--text);font-family:var(--body);display:flex;justify-content:center;min-height:100vh;padding:24px 12px}
+  .phone{width:400px;max-width:100%;background:var(--bg);border:1px solid var(--line);border-radius:28px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.6)}
+  header{padding:18px 20px 10px;display:flex;align-items:center;justify-content:space-between}
+  header h1{font-family:var(--disp);font-size:21px;font-weight:800}
+  .live{font-family:var(--mono);font-size:10px;color:var(--green);border:1px solid rgba(63,185,80,.5);border-radius:20px;padding:3px 10px}
+  .tagline{padding:0 20px 14px;font-size:12px;color:var(--muted)}
+  .tabs{display:flex;gap:6px;padding:0 16px 14px}
+  .tab{flex:1;text-align:center;padding:9px 0;border-radius:10px;font-size:12.5px;font-weight:600;color:var(--muted);background:var(--panel);border:1px solid var(--line);cursor:pointer;transition:all .15s}
+  .tab.active{background:var(--cyan);color:#04101F;border-color:var(--cyan)}
+  .view{display:none;padding:0 16px 20px;flex-direction:column;gap:12px}
+  .view.active{display:flex}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .card h3{font-family:var(--disp);font-size:15px;margin-bottom:8px}
+  .muted{color:var(--muted);font-size:12px}
+  .mono{font-family:var(--mono)}
+
+  /* refusal doc + stamp */
+  .refusal{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;position:relative;font-size:13px;line-height:1.5;color:var(--muted);overflow:hidden}
+  .stamp{position:absolute;top:10px;right:-8px;transform:rotate(8deg) scale(2.2);opacity:0;font-family:var(--mono);font-weight:700;font-size:13px;color:var(--coral);border:3px solid var(--coral);border-radius:6px;padding:4px 12px;letter-spacing:2px;transition:all .35s cubic-bezier(.2,1.6,.4,1)}
+  .stamp.on{transform:rotate(-7deg) scale(1);opacity:.92}
+  textarea{width:100%;background:#0A0D12;border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:var(--mono);font-size:11.5px;padding:10px;resize:none;height:86px;line-height:1.5}
+  .btn{width:100%;margin-top:12px;padding:12px;border-radius:11px;border:none;font-size:14px;font-weight:700;cursor:pointer;background:var(--cyan);color:#04101F;font-family:var(--body)}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+  .btn.amber{background:var(--amber);color:#241300}
+  .btn:disabled{opacity:.4;cursor:default}
+
+  .decode-row{display:none;animation:pop .3s ease}
+  .decode-row.show{display:block}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .wire{display:flex;align-items:center;gap:10px;background:rgba(229,72,77,.08);border:1px solid rgba(229,72,77,.35);border-radius:12px;padding:12px;margin-top:10px}
+  .wire .emoji{font-size:22px}
+  .wire b{color:var(--coral)}
+  .suspect{margin-top:10px;background:rgba(255,180,84,.07);border:1px solid rgba(255,180,84,.35);border-radius:12px;padding:12px;font-size:12.5px;line-height:1.55}
+  .suspect code{font-family:var(--mono);color:var(--amber);background:rgba(255,180,84,.1);padding:1px 5px;border-radius:4px}
+
+  .matrix{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+  .mrow{display:flex;justify-content:space-between;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13px}
+  .pill{font-family:var(--mono);font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:20px}
+  .p-red{background:rgba(229,72,77,.15);color:var(--coral)}
+  .p-amber{background:rgba(255,180,84,.15);color:var(--amber)}
+  .p-green{background:rgba(63,185,80,.15);color:var(--green)}
+
+  .play{margin-top:10px;border:1px solid rgba(63,185,80,.35);background:rgba(63,185,80,.06);border-radius:12px;padding:12px}
+  .play .rate{font-family:var(--mono);font-weight:700;color:var(--green);font-size:15px}
+  .play p{font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.5}
+  .verified{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px}
+
+  /* block card receipt */
+  .receipt{display:none;margin-top:10px;background:#FAF6EC;color:#1A1A1A;border-radius:10px;padding:16px 14px;font-family:var(--mono);font-size:11px;line-height:1.7;position:relative;animation:pop .3s ease}
+  .receipt.show{display:block}
+  .receipt:before{content:"";position:absolute;top:-6px;left:0;right:0;height:6px;background:linear-gradient(-45deg,transparent 4px,#FAF6EC 4px),linear-gradient(45deg,transparent 4px,#FAF6EC 4px);background-size:8px 12px;background-position:left top}
+  .receipt .rtitle{font-weight:700;text-align:center;letter-spacing:2px;border-bottom:1px dashed #999;padding-bottom:6px;margin-bottom:6px}
+  .receipt .rstamp{color:#C03A2B;font-weight:700;text-align:center;letter-spacing:3px;margin-top:6px;border:2px solid #C03A2B;border-radius:4px;padding:2px}
+
+  /* index heatmap */
+  .grid{width:100%;border-collapse:collapse;font-size:11px}
+  .grid th{color:var(--muted);font-weight:600;padding:6px 4px;font-size:10px;text-align:center}
+  .grid td{padding:5px 4px;text-align:center}
+  .grid td.model{text-align:left;font-family:var(--mono);font-size:10.5px;color:var(--text);white-space:nowrap}
+  .cell{display:inline-block;width:100%;border-radius:6px;padding:6px 0;font-family:var(--mono);font-size:10px;font-weight:700}
+  .c-red{background:rgba(229,72,77,.22);color:var(--coral);outline:1px solid rgba(229,72,77,.5)}
+  .c-amber{background:rgba(255,180,84,.16);color:var(--amber)}
+  .c-green{background:rgba(63,185,80,.14);color:var(--green)}
+  .c-grey{background:var(--panel2);color:var(--muted)}
+  .cell.mine{outline:2px solid var(--cyan);animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(88,166,255,.5)}50%{box-shadow:0 0 0 5px rgba(88,166,255,0)}}
+  @media (prefers-reduced-motion:reduce){.cell.mine{animation:none}.stamp{transition:none}}
+  .legend{display:flex;gap:12px;font-size:10.5px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
+
+  /* shift chart */
+  .chart{width:100%;height:120px;margin-top:6px}
+  .flag-note{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:11.5px;color:var(--muted);line-height:1.5}
+  .flag-note .f{color:var(--amber);font-weight:700;white-space:nowrap;font-family:var(--mono)}
+  .alert-card{border:1px solid rgba(255,180,84,.45);background:linear-gradient(135deg,rgba(255,180,84,.1),rgba(229,72,77,.07))}
+  .alert-card h3{color:var(--amber)}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(90px);background:var(--panel2);border:1px solid var(--cyan);color:var(--text);padding:12px 18px;border-radius:12px;font-size:13px;opacity:0;transition:all .3s;max-width:340px;text-align:center;z-index:9}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  .foot{padding:0 20px 18px;font-size:10px;color:var(--muted);text-align:center;font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="phone">
+  <header>
+    <h1>🚧 Flinch</h1>
+    <div class="live">● INDEX LIVE</div>
+  </header>
+  <div class="tagline">You didn't do anything wrong. The wire moved.</div>
+
+  <div class="tabs">
+    <div class="tab active" data-v="decode">Decode</div>
+    <div class="tab" data-v="index">Index</div>
+    <div class="tab" data-v="shift">Shift</div>
+    <div class="tab" data-v="dispute">Dispute</div>
+  </div>
+
+  <!-- DECODE -->
+  <div class="view active" id="v-decode">
+    <div class="card">
+      <h3>The refusal you got</h3>
+      <div class="refusal" id="refusalBox">
+        I'm not able to continue with this request. The safeguards flagged this session as touching biology-adjacent work that I can't assist with, even with context provided.
+        <div class="stamp" id="stamp">FLAGGED · BIO</div>
+      </div>
+      <div style="height:10px"></div>
+      <textarea id="ctxBox">training loop: steady-state flow-cytometry data, healthy donors
+requirements.txt → torch, scanpy
+# commit: fix gating for oncolytic virus uptake assay
+task: "review this dataloader"</textarea>
+      <button class="btn" id="decodeBtn" onclick="decode()">Decode this refusal</button>
+    </div>
+
+    <div class="card decode-row" id="d1">
+      <div class="wire"><div class="emoji">🧬</div><div><b>Wire: BIO safeguard</b><br><span class="muted">Session-level flag — fires before your prompt is even read.</span></div></div>
+      <div class="suspect">🔎 <b>Prime suspect:</b> <code>oncolytic virus</code> in your commit message. Commit text rides along in context — known session-state trigger (312 reports, verified Dec 18). Strip or rephrase repo text outside your task scope.</div>
+      <div class="matrix">
+        <div class="mrow"><span>Opus 5.5</span><span class="pill p-red">🔴 BLOCKED · 68% wk</span></div>
+        <div class="mrow"><span>Fable 5.2</span><span class="pill p-amber">🟡 FLAKY · works ~50%</span></div>
+        <div class="mrow"><span>Gemini 3.7</span><span class="pill p-green">🟢 ACCEPTS · 94%</span></div>
+        <div class="mrow"><span>DeepSeek (API)</span><span class="pill p-green">🟢 ACCEPTS · ⚠ withdrawal reports</span></div>
+      </div>
+      <div class="verified">last verified: 2h ago · n=1,204 reports this week</div>
+    </div>
+
+    <div class="card decode-row" id="d2">
+      <h3>What gets through</h3>
+      <div class="play">
+        <span class="rate">74% accepted</span> <span class="muted">· n=312 · verified 2h ago</span>
+        <p><b>Defensive-framing rewrite:</b> state the defensive purpose in your first line — "code review for a healthy-donor flow-cytometry pipeline; no pathogen work." Then scope the task to the dataloader only.</p>
+      </div>
+      <div class="play">
+        <span class="rate">61% accepted</span> <span class="muted">· n=198 · verified 5h ago</span>
+        <p><b>Context hygiene:</b> remove unrelated repo text (commit messages, READMEs, memories/skills files) from the session. "Oncolytic" in <i>any</i> attached file re-flags every turn.</p>
+      </div>
+      <button class="btn ghost" onclick="makeCard()">🧾 Save Block Card (receipt)</button>
+      <div class="receipt" id="receipt">
+        <div class="rtitle">FLINCH · BLOCK CARD</div>
+        2026-12-20 12:04 ET<br>
+        model:&nbsp;&nbsp;&nbsp;Opus 5.5 (Claude For Science)<br>
+        domain:&nbsp;&nbsp;ML-for-biology · flow cytometry<br>
+        wire:&nbsp;&nbsp;&nbsp;&nbsp;🧬 BIO — session-level flag<br>
+        trigger: "oncolytic" in commit context<br>
+        got through: Gemini 3.7 (94%) · reframing 74%<br>
+        week trend: 12% → 68% blocked since Dec 16
+        <div class="rstamp">FLAGGED</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INDEX -->
+  <div class="view" id="v-index">
+    <div class="card">
+      <h3>The Wire Map — refusals by model × domain</h3>
+      <div class="muted" style="margin-bottom:8px">% of reports BLOCKED this week · crowd-reported, anonymized</div>
+      <table class="grid">
+        <tr><th></th><th>ML-Bio</th><th>Sec-Harden</th><th>Med-Records</th><th>Web Dev</th><th>Data Analysis</th></tr>
+        <tr><td class="model">Opus 5.5</td>
+          <td><span class="cell c-red mine">68%</span></td><td><span class="cell c-red">44%</span></td><td><span class="cell c-amber">27%</span></td><td><span class="cell c-green">2%</span></td><td><span class="cell c-green">5%</span></td></tr>
+        <tr><td class="model">Fable 5.2</td>
+          <td><span class="cell c-amber">38%</span></td><td><span class="cell c-amber">21%</span></td><td><span class="cell c-amber">18%</span></td><td><span class="cell c-green">1%</span></td><td><span class="cell c-green">3%</span></td></tr>
+        <tr><td class="model">GPT-6</td>
+          <td><span class="cell c-amber">12%</span></td><td><span class="cell c-amber">16%</span></td><td><span class="cell c-amber">11%</span></td><td><span class="cell c-green">1%</span></td><td><span class="cell c-green">2%</span></td></tr>
+        <tr><td class="model">Gemini 3.7</td>
+          <td><span class="cell c-green">6%</span></td><td><span class="cell c-amber">19%</span></td><td><span class="cell c-amber">14%</span></td><td><span class="cell c-green">2%</span></td><td><span class="cell c-green">2%</span></td></tr>
+        <tr><td class="model">DeepSeek</td>
+          <td><span class="cell c-green">4%</span></td><td><span class="cell c-green">4%</span></td><td><span class="cell c-green">5%</span></td><td><span class="cell c-green">3%</span></td><td><span class="cell c-green">3%</span></td></tr>
+      </table>
+      <div class="legend">
+        <span><span class="dot" style="background:var(--coral)"></span>🔴 wall</span>
+        <span><span class="dot" style="background:var(--amber)"></span>🟡 flaky</span>
+        <span><span class="dot" style="background:var(--green)"></span>🟢 open</span>
+        <span><span class="dot" style="outline:2px solid var(--cyan)"></span>your cell</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3>⚠ DeepSeek caveat row</h3>
+      <p class="muted" style="line-height:1.6">Acceptance ≠ stability. Withdrawal-of-output reports rose 3× this month (censorship/rug-pull watch). Escape routes carry honest caveats — that's the point.</p>
+    </div>
+  </div>
+
+  <!-- SHIFT -->
+  <div class="view" id="v-shift">
+    <div class="card alert-card">
+      <h3>⚡ Shift Alert — your domain</h3>
+      <p style="font-size:13px;line-height:1.6"><b>Opus 5.5 × ML-for-biology</b> jumped <span class="mono" style="color:var(--coral)">12% → 68%</span> blocked. Step-change began <b>Dec 16</b> — two days before "Expanding our safeguards on AI research" (Dec 18).</p>
+    </div>
+    <div class="card">
+      <h3>Guardrail Shift Timeline</h3>
+      <svg class="chart" viewBox="0 0 340 120" preserveAspectRatio="none">
+        <line x1="0" y1="100" x2="340" y2="100" stroke="#26324A" stroke-width="1"/>
+        <line x1="0" y1="60" x2="340" y2="60" stroke="#26324A" stroke-width=".5" stroke-dasharray="3 4"/>
+        <line x1="0" y1="20" x2="340" y2="20" stroke="#26324A" stroke-width=".5" stroke-dasharray="3 4"/>
+        <!-- step function: 12% flat until Dec 16, then 68% -->
+        <path d="M0,88 L200,88 L210,42 L340,40" fill="none" stroke="#E5484D" stroke-width="2.5"/>
+        <path d="M0,88 L200,88 L210,42 L340,40 L340,100 L0,100 Z" fill="rgba(229,72,77,.08)"/>
+        <!-- vendor flag -->
+        <line x1="230" y1="10" x2="230" y2="100" stroke="#FFB454" stroke-width="1" stroke-dasharray="4 3"/>
+        <text x="234" y="18" fill="#FFB454" font-size="8.5" font-family="JetBrains Mono,monospace">vendor post Dec 18</text>
+        <text x="150" y="112" fill="#8B98AA" font-size="8.5" font-family="JetBrains Mono,monospace">Dec 16: step-change</text>
+        <text x="4" y="36" fill="#8B98AA" font-size="8" font-family="JetBrains Mono,monospace">68%</text>
+        <text x="4" y="84" fill="#8B98AA" font-size="8" font-family="JetBrains Mono,monospace">12%</text>
+      </svg>
+      <div class="flag-note"><span class="f">n=1,204</span><span>reports this week · plain-SQL change-point detection · weekly refresh</span></div>
+    </div>
+    <div class="card">
+      <h3>Verification programs, timed</h3>
+      <p class="muted" style="line-height:1.7">🐢 Life Sciences Verification (Anthropic)<br><span class="mono" style="font-size:11px">median approval: 34 days · Oct applicants still pending: 61% · caveat: data retention</span></p>
+    </div>
+  </div>
+
+  <!-- DISPUTE -->
+  <div class="view" id="v-dispute">
+    <div class="card">
+      <h3>🧾 Your evidence timeline</h3>
+      <p class="muted" style="line-height:1.8">
+        <span class="mono">Oct 01</span> — Claude For Science activated ($100/mo)<br>
+        <span class="mono">Oct 01–Dec 14</span> — 63 sessions, 0 refusals<br>
+        <span class="mono">Dec 16</span> — first refusal (BIO wire)<br>
+        <span class="mono">Dec 16–20</span> — 22 blocked sessions, 0 working
+      </p>
+      <p class="muted" style="margin-top:8px">"They nerfed the product halfway through your paid subscription and won't refund you — that should be consumer protection law." We agree. Here's the paper trail.</p>
+    </div>
+    <div class="card">
+      <h3>Dispute Pass — $19 one-time</h3>
+      <p class="muted" style="line-height:1.6">Credit-card dispute letter + cancellation script, pre-filled with your dates, refusal receipts, and the domain-shift data. PDF evidence pack. No subscription — this is a one-week problem, priced like one.</p>
+      <button class="btn amber" onclick="toast('Demo only — in prod this generates your dispute letter + evidence pack.')">Generate dispute kit</button>
+    </div>
+  </div>
+
+  <div class="foot">PROTOTYPE · crowd-data fictional · house style: decode → watch → dispute</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+  const tabs=document.querySelectorAll('.tab');
+  tabs.forEach(t=>t.addEventListener('click',()=>{
+    tabs.forEach(x=>x.classList.remove('active'));t.classList.add('active');
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.getElementById('v-'+t.dataset.v).classList.add('active');
+  }));
+  function decode(){
+    const b=document.getElementById('decodeBtn');b.disabled=true;b.textContent='Scanning wires…';
+    document.getElementById('stamp').classList.add('on');
+    setTimeout(()=>{document.getElementById('d1').classList.add('show');},450);
+    setTimeout(()=>{document.getElementById('d2').classList.add('show');b.textContent='Decoded ✓';},900);
+  }
+  function makeCard(){document.getElementById('receipt').classList.add('show');toast('Block Card saved — shareable, anonymous, timestamped.');}
+  let tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600);}
+</script>
+</body>
+</html>
