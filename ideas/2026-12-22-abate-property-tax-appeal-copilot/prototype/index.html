@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Abate 🏛️ — Property-Tax Appeal Copilot (Prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0C1120;
+  --ink-2:#141B2E;
+  --ink-3:#1D2740;
+  --cream:#F5EFE1;
+  --cream-2:#EDE4CE;
+  --green:#3FB950;
+  --coral:#E5484D;
+  --amber:#FFB454;
+  --blue:#58A6FF;
+  --line:rgba(245,239,225,.14);
+  --txt:#F5EFE1;
+  --txt-dim:rgba(245,239,225,.6);
+  --mono:'JetBrains Mono',monospace;
+  --serif:'Fraunces',serif;
+  --sans:'Inter',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  background:#05070D;
+  background-image:radial-gradient(1200px 600px at 50% -10%,rgba(88,166,255,.08),transparent 60%);
+  font-family:var(--sans);
+  color:var(--txt);
+  display:flex;align-items:center;justify-content:center;
+  min-height:100vh;padding:24px 12px;
+}
+.stage{display:flex;flex-direction:column;align-items:center;gap:16px}
+.brand{font-family:var(--serif);font-size:22px;font-weight:700;letter-spacing:.5px}
+.brand em{color:var(--amber);font-style:normal}
+.brand-sub{font-size:12px;color:var(--txt-dim);margin-top:-10px}
+
+/* ============ PHONE FRAME ============ */
+.phone{
+  width:390px;height:800px;
+  background:var(--ink);
+  border-radius:44px;
+  border:1px solid var(--line);
+  box-shadow:0 40px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(245,239,225,.08);
+  overflow:hidden;position:relative;
+  display:flex;flex-direction:column;
+}
+.notch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:120px;height:26px;background:#05070D;border-radius:16px;z-index:50}
+
+/* ============ HEADER ============ */
+.app-head{
+  padding:46px 20px 12px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--line);
+}
+.app-head h1{font-family:var(--serif);font-size:20px;font-weight:700}
+.app-head h1 span{color:var(--amber)}
+.case-no{font-family:var(--mono);font-size:10px;color:var(--txt-dim);text-align:right;line-height:1.5}
+.case-no b{color:var(--blue);font-weight:500}
+
+/* ============ DEADLINE STRIP ============ */
+.deadline{
+  display:flex;align-items:center;gap:10px;
+  background:linear-gradient(90deg,rgba(229,72,77,.16),rgba(229,72,77,.05));
+  border-bottom:1px solid rgba(229,72,77,.3);
+  padding:9px 20px;
+}
+.deadline .dot{width:8px;height:8px;border-radius:50%;background:var(--coral);flex-shrink:0;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,.5)}50%{box-shadow:0 0 0 6px rgba(229,72,77,0)}}
+.deadline p{font-size:11.5px;line-height:1.35}
+.deadline b{font-family:var(--mono);color:var(--coral)}
+.deadline small{color:var(--txt-dim);font-size:10px}
+
+/* ============ TABS ============ */
+.tabs{display:flex;border-bottom:1px solid var(--line);position:relative}
+.tab{
+  flex:1;padding:12px 0 10px;text-align:center;
+  font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.08em;
+  color:var(--txt-dim);cursor:pointer;border:none;background:none;
+  transition:color .2s;
+}
+.tab.on{color:var(--amber)}
+.tabs .ink{position:absolute;bottom:-1px;height:2px;background:var(--amber);transition:left .25s ease,width .25s ease}
+
+/* ============ SCREENS ============ */
+.screens{flex:1;overflow:hidden;position:relative}
+.screen{position:absolute;inset:0;overflow-y:auto;padding:16px 18px 96px;display:none;scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+.screen.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+h2.sec{font-family:var(--serif);font-size:17px;font-weight:700;margin-bottom:4px}
+.sub{font-size:11.5px;color:var(--txt-dim);margin-bottom:14px;line-height:1.5}
+.mono{font-family:var(--mono)}
+
+/* ============ PAPER CARD (cream) ============ */
+.paper{
+  background:var(--cream);color:#1a1a18;border-radius:12px;
+  padding:16px;position:relative;overflow:hidden;
+  box-shadow:0 8px 20px rgba(0,0,0,.35);
+}
+.paper::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 23px,rgba(12,17,32,.05) 24px);pointer-events:none}
+.paper .lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#6b6353}
+.paper h3{font-family:var(--serif);font-size:16px;font-weight:700;margin:2px 0 8px}
+.paper .val{font-family:var(--mono);font-weight:700}
+
+/* ============ DELTA DIAL ============ */
+.dial-wrap{display:flex;flex-direction:column;align-items:center;padding:6px 0 2px}
+.dial{position:relative;width:230px;height:130px}
+.dial svg{width:100%;height:100%}
+.dial .needle{transform-origin:115px 118px;transition:transform 1.4s cubic-bezier(.2,1.4,.4,1)}
+.dial-center{position:absolute;bottom:2px;width:100%;text-align:center;font-family:var(--mono);font-size:20px;font-weight:700;color:var(--amber)}
+.dial-center small{display:block;font-size:9px;font-weight:400;color:#6b6353;letter-spacing:.1em}
+.stamp{
+  margin:10px auto 2px;width:fit-content;
+  font-family:var(--mono);font-size:15px;font-weight:700;letter-spacing:.14em;
+  color:var(--coral);border:3px solid var(--coral);border-radius:6px;padding:5px 16px;
+  transform:rotate(-6deg);opacity:0;
+}
+.stamp.show{animation:stampIn .5s cubic-bezier(.2,2.2,.4,1) forwards}
+@keyframes stampIn{0%{opacity:0;transform:rotate(-6deg) scale(2.4)}70%{opacity:1;transform:rotate(-6deg) scale(.94)}100%{opacity:1;transform:rotate(-6deg) scale(1)}}
+.delta-line{margin-top:12px;font-size:12px;line-height:1.55;color:#3a352a}
+.delta-line b{font-family:var(--mono);color:#8a2c12}
+
+/* ============ DARK CARDS ============ */
+.card{background:var(--ink-2);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.card .lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--txt-dim)}
+.card h4{font-family:var(--serif);font-size:14.5px;font-weight:600;margin:2px 0 6px}
+.card p{font-size:12px;color:var(--txt-dim);line-height:1.5}
+.card p b{color:var(--txt)}
+
+/* odds */
+.odds{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--ink-2);border:1px solid var(--line);border-radius:12px;margin-bottom:10px}
+.odds .pct{font-family:var(--mono);font-size:22px;font-weight:700;width:74px;flex-shrink:0}
+.odds .pct small{display:block;font-size:9px;font-weight:400;color:var(--txt-dim);letter-spacing:.06em}
+.odds .bar{flex:1}
+.odds .track{height:8px;background:var(--ink-3);border-radius:4px;overflow:hidden}
+.odds .fill{height:100%;border-radius:4px;width:0;transition:width 1s ease}
+.odds .meta{font-size:11px;color:var(--txt-dim);margin-top:5px;line-height:1.4}
+.odds .meta b{color:var(--txt)}
+.pct.good{color:var(--green)}.pct.mid{color:var(--amber)}.pct.bad{color:var(--coral)}
+.fill.good{background:var(--green)}.fill.mid{background:var(--amber)}.fill.bad{background:var(--coral)}
+
+/* record card flags */
+.flagrow{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed rgba(12,17,32,.2)}
+.flagrow:last-child{border-bottom:none}
+.flagrow .ico{font-size:15px;line-height:1.3}
+.flagrow .ftxt{font-size:11.5px;line-height:1.5;color:#3a352a}
+.flagrow .ftxt b{font-family:var(--mono)}
+.flagrow .ftxt .bad{color:var(--coral);text-decoration:underline;text-decoration-color:rgba(229,72,77,.5);font-family:var(--mono);font-weight:700}
+.flagrow .ftxt .good2{color:#1e7d32;font-family:var(--mono);font-weight:700}
+
+/* checklist */
+.chk{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}
+.chk:last-child{border-bottom:none}
+.chk .box{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--txt-dim);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;color:var(--ink);font-weight:700}
+.chk.done .box{background:var(--green);border-color:var(--green)}
+.chk.done span{color:var(--txt-dim);text-decoration:line-through;text-decoration-color:rgba(245,239,225,.3)}
+.chk .d{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--amber);flex-shrink:0}
+
+/* letter preview */
+.letter{background:var(--cream);color:#1a1a18;border-radius:4px;padding:16px 14px;font-family:var(--mono);font-size:10px;line-height:1.75;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.letter .hd{font-weight:700;font-size:10.5px;border-bottom:1.5px solid #1a1a18;padding-bottom:6px;margin-bottom:8px;display:flex;justify-content:space-between}
+.letter u{text-decoration-thickness:2px;text-underline-offset:2px}
+
+/* receipt */
+.receipt{
+  background:var(--cream);color:#1a1a18;margin:4px auto 0;max-width:290px;
+  padding:18px 18px 26px;font-family:var(--mono);font-size:11px;line-height:1.8;
+  position:relative;
+  -webkit-mask:none;
+}
+.receipt::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:9px;
+  background:linear-gradient(-45deg,transparent 5px,var(--cream) 5px),linear-gradient(45deg,transparent 5px,var(--cream) 5px);
+  background-size:12px 16px;background-position:left bottom,left bottom;}
+.receipt .rt{display:flex;justify-content:space-between;color:#6b6353;font-size:9px;letter-spacing:.1em}
+.receipt hr{border:none;border-top:1.5px dashed rgba(12,17,32,.3);margin:8px 0}
+.receipt .rline{display:flex;justify-content:space-between}
+.receipt .rline b{font-weight:700}
+.receipt .big{font-size:14px;font-weight:700;text-align:center;margin:8px 0 2px}
+.stamp-green{
+  position:absolute;right:10px;top:38px;
+  font-size:16px;font-weight:700;letter-spacing:.18em;color:var(--green);
+  border:3px solid var(--green);border-radius:6px;padding:3px 12px;transform:rotate(8deg);
+  background:rgba(245,239,225,.7);
+  opacity:0;
+}
+.stamp-green.show{animation:stampIn .5s cubic-bezier(.2,2.2,.4,1) forwards}
+
+/* quote block */
+.quote{border-left:3px solid var(--blue);padding:4px 0 4px 12px;margin:10px 0;font-size:12px;color:var(--txt-dim);font-style:italic;line-height:1.55}
+.quote cite{display:block;font-style:normal;font-family:var(--mono);font-size:9.5px;color:var(--blue);margin-top:4px}
+
+/* CTA */
+.cta{
+  position:absolute;bottom:0;left:0;right:0;padding:14px 18px 22px;
+  background:linear-gradient(transparent,var(--ink) 35%);z-index:20;
+}
+.cta button{
+  width:100%;padding:15px;border:none;border-radius:14px;cursor:pointer;
+  font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.1em;
+  background:var(--amber);color:var(--ink);
+  transition:transform .15s;
+}
+.cta button:active{transform:scale(.97)}
+.cta .hint{text-align:center;font-size:10px;color:var(--txt-dim);margin-top:8px}
+.cta .hint b{color:var(--green)}
+
+.foot{font-size:10.5px;color:var(--txt-dim);max-width:390px;text-align:center;line-height:1.5}
+.foot a{color:var(--blue)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .stamp,.stamp-green{opacity:1}
+}
+@media (max-height:900px){body{padding:10px 12px}.brand,.brand-sub,.foot{display:none}}
+@media (max-width:430px){.phone{width:100%;height:calc(100vh - 20px);border-radius:0}body{padding:0}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="brand">Ab<em>a</em>te 🏛️</div>
+  <div class="brand-sub">Prototype — data shown is illustrative demo data</div>
+
+  <div class="phone">
+    <div class="notch"></div>
+
+    <div class="app-head">
+      <h1>Abate <span>🏛️</span></h1>
+      <div class="case-no">CASE #AB-2026-1244<br><b>4120 Palm Ave, Tampa FL</b></div>
+    </div>
+
+    <div class="deadline">
+      <div class="dot"></div>
+      <div>
+        <p><b id="cd">23</b> days — Informal review closes <b>MAY 15</b> (FL · §194.031)</p>
+        <small>Formal petition: 25 days after informal denial · Homestead renewal MAR 1</small>
+      </div>
+    </div>
+
+    <nav class="tabs" id="tabs">
+      <button class="tab on" data-s="0">CHECK</button>
+      <button class="tab" data-s="1">ODDS</button>
+      <button class="tab" data-s="2">EVIDENCE</button>
+      <button class="tab" data-s="3">CASE</button>
+      <div class="ink" id="ink"></div>
+    </nav>
+
+    <div class="screens">
+
+      <!-- ============ CHECK ============ -->
+      <section class="screen on" id="s0">
+        <div class="paper">
+          <div class="dial-wrap">
+            <div class="dial">
+              <svg viewBox="0 0 230 130">
+                <path d="M15 118 A100 100 0 0 1 215 118" fill="none" stroke="#D8CDB4" stroke-width="14" stroke-linecap="round"/>
+                <path d="M15 118 A100 100 0 0 1 62 34" fill="none" stroke="#3FB950" stroke-width="14" stroke-linecap="round"/>
+                <path d="M70 28 A100 100 0 0 1 160 28" fill="none" stroke="#FFB454" stroke-width="14"/>
+                <path d="M168 34 A100 100 0 0 1 215 118" fill="none" stroke="#E5484D" stroke-width="14" stroke-linecap="round"/>
+                <g class="needle" id="needle">
+                  <line x1="115" y1="118" x2="115" y2="36" stroke="#0C1120" stroke-width="4" stroke-linecap="round"/>
+                  <circle cx="115" cy="118" r="7" fill="#0C1120"/>
+                </g>
+              </svg>
+              <div class="dial-center">+18.4%<small>OVER STREET MEDIAN</small></div>
+            </div>
+            <div class="stamp show" id="stamp1">LIKELY OVER</div>
+            <div class="delta-line">
+              County assessed value <b>$412,000</b> vs. your street's median assessed <b>$347,800</b>.
+              That gap is <b>$64,200</b> — at Hillsborough's 2.05% effective rate, about <b>$1,316/yr</b>.
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div class="lbl">Your assessment, the way we read it</div>
+          <h4>The number is one office's opinion</h4>
+          <p>Assessed <b>as of Jan 1, 2025</b> — a peak month. Hillsborough's own sales data shows the market cooled <b>−9%</b> by mid-2025. Your appeal argues from the county's records, not against them.</p>
+        </div>
+
+        <div class="card">
+          <div class="lbl">Exemption cross-check</div>
+          <h4>You qualify for 2 — have 1</h4>
+          <p>✅ Homestead — filed. ⚠️ <b>Senior (65+) portability</b> — unfiled, worth an est. <b class="mono">$214/yr</b>. Deadline MAR 1.</p>
+        </div>
+
+        <div class="quote">
+          "We're always looking backwards."
+          <cite>— Massachusetts assessor, on how assessments are built (Dec 2026)</cite>
+        </div>
+      </section>
+
+      <!-- ============ ODDS ============ -->
+      <section class="screen" id="s1">
+        <h2 class="sec">The Odds Board</h2>
+        <p class="sub">Win rates by county × route × evidence. Hillsborough County FL · n from public informal-review outcomes + crowd receipts.</p>
+
+        <div class="odds">
+          <div class="pct good" id="o1">0%<small>WITH 3 COMPS</small></div>
+          <div class="bar"><div class="track"><div class="fill good" data-w="61"></div></div>
+            <div class="meta">Informal review + <b>3 comparable sales</b> + record-card error: <b>61% (n=4,208)</b> · median cut <b>$31,400</b></div></div>
+        </div>
+        <div class="odds">
+          <div class="pct mid" id="o2">0%<small>VALUE ONLY</small></div>
+          <div class="bar"><div class="track"><div class="fill mid" data-w="38"></div></div>
+            <div class="meta">"Too high" with no comps attached: <b>38% (n=2,914)</b> · median cut <b>$9,800</b></div></div>
+        </div>
+        <div class="odds">
+          <div class="pct bad" id="o3">0%<small>NO EVIDENCE</small></div>
+          <div class="bar"><div class="track"><div class="fill bad" data-w="19"></div></div>
+            <div class="meta">Formal petition, no evidence packet: <b>19% (n=1,120)</b></div></div>
+        </div>
+
+        <div class="card">
+          <div class="lbl">The asymmetry nobody knows</div>
+          <h4>Appealing cannot raise your bill</h4>
+          <p>FL law: a protest can lower or hold your assessment — <b>never raise it</b>. Worst realistic outcome: nothing changes. Best: <b class="mono">$802/yr</b>, every year until the next cycle. That's the bet.</p>
+        </div>
+        <div class="card">
+          <div class="lbl">Who else won</div>
+          <h4>Your street, this cycle</h4>
+          <p><b>17 of your 63 neighbors</b> appealed last cycle. 11 won. Median saving: <b>$688/yr</b>. (Aggregate figures only — no neighbor is ever identifiable.)</p>
+        </div>
+      </section>
+
+      <!-- ============ EVIDENCE ============ -->
+      <section class="screen" id="s2">
+        <h2 class="sec">The Evidence Builder</h2>
+        <p class="sub">Your record card, audited field by field. Errors found: 2. Exemptions unclaimed: 1.</p>
+
+        <div class="paper">
+          <div class="lbl">County record card · PARCEL 24-30916-000 · scanned from your notice</div>
+          <h3>What the county says about your house</h3>
+          <div class="flagrow"><div class="ico">🚩</div><div class="ftxt">Living area: county says <span class="bad">2,140 sqft</span> — your 2024 listing and permit records say <span class="good2">1,850 sqft</span>. You're paying tax on <b>290 sqft that may not exist</b>.</div></div>
+          <div class="flagrow"><div class="ico">🚩</div><div class="ftxt">Condition code: <span class="bad">"Average + pool"</span> — the pool permit lapsed 2021. Code downgrade worth est. <span class="good2">$1,900</span> assessed.</div></div>
+          <div class="flagrow"><div class="ico">✅</div><div class="ftxt">Year built, lot size, bedrooms: match county records. No action.</div></div>
+          <div class="flagrow"><div class="ico">⚠️</div><div class="ftxt">Valuation date <span class="bad">Jan 1, 2025</span> (peak). Market −9% by Jul 2025 — the "looking backwards" story, in writing.</div></div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div class="lbl">Comparable sales · filed 3 of 5</div>
+          <h4>Disclosure-state comps, distance-adjusted</h4>
+          <p class="mono" style="font-size:10.5px;line-height:1.9">
+            118 mango wood ln · $351,000 · Nov 25 · 0.4 mi<br>
+            3312 e fowler ave · $344,500 · Sep 25 · 0.7 mi<br>
+            902 oakridge blvd · $362,900 · Aug 25 · 1.1 mi
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="lbl">Exemption audit</div>
+          <h4>Unclaimed: Senior portability (65+)</h4>
+          <p>Estimated <b>$214/yr</b> back, deadline <b>Mar 1</b>. Draft prepared — one tap to file.</p>
+        </div>
+      </section>
+
+      <!-- ============ CASE ============ -->
+      <section class="screen" id="s3">
+        <h2 class="sec">The Case File</h2>
+        <p class="sub">County-format petition drafted for Hillsborough County · citation blue means it's cited in the letter.</p>
+
+        <div class="letter">
+          <div class="hd"><span>PETITION FOR INFORMAL REVIEW</span><span>2026</span></div>
+          To: Hillsborough County Property Appraiser<br>
+          Re: Parcel 24-30916-000 · 4120 Palm Ave<br>
+          <br>
+          Petitioner disputes the just value of <u>$412,000</u> for three grounds:<br>
+          1. Record error — living area overstated by <u>290 sqft</u> (Exhibit A);<br>
+          2. Market value — three arm's-length comps (Exhibit B), all below assessed;<br>
+          3. Valuation date — assessed 1/1/25 at peak; market −9% by 7/25 (Exhibit C).
+          <br><span style="color:#8a2c12">[14 more paragraphs · 3 exhibits · signature block]</span>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div class="lbl">Hearing coach · checklist</div>
+          <div class="chk done"><div class="box">✓</div><span>Comps within 1.2 mi, all post-Jan-2025</span><div class="d">DONE</div></div>
+          <div class="chk done"><div class="box">✓</div><span>Record-card error documented w/ permit #</span><div class="d">DONE</div></div>
+          <div class="chk"><div class="box"></div><span>Rehearse the settle-vs-push triage (informal settles 71% here)</span><div class="d">MAY 8</div></div>
+          <div class="chk"><div class="box"></div><span>Bring printed Exhibit A + certified-mail receipt</span><div class="d">MAY 13</div></div>
+        </div>
+
+        <div style="margin-top:20px">
+          <div class="receipt" id="rcpt">
+            <div class="rt"><span>ABATE CASE RECEIPT</span><span>MAY 28 2026</span></div>
+            <div class="rt"><span>#AB-2026-1244 · HILLSBOROUGH CO FL</span></div>
+            <hr>
+            <div class="rline"><span>Assessed before</span><b>$412,000</b></div>
+            <div class="rline"><span>Assessed after</span><b>$372,898</b></div>
+            <div class="rline"><span>Assessment cut</span><b>$39,102</b></div>
+            <div class="rline"><span>Saving / yr @ 2.05%</span><b>$802</b></div>
+            <hr>
+            <div class="big">3-YEAR PROJECTED SAVE<br>$2,406</div>
+            <div class="rt" style="justify-content:center"><span>next cycle: we'll hold the clock</span></div>
+            <div class="stamp-green show" id="stamp2">REDUCED</div>
+          </div>
+        </div>
+        <p class="sub" style="margin-top:22px;text-align:center">Demo outcome shown for illustration. Your odds: 61% with this packet.</p>
+      </section>
+    </div>
+
+    <div class="cta">
+      <button id="ctaBtn">CHECK MY ASSESSMENT — FREE</button>
+      <div class="hint">No login · Appealing can't raise your bill · <b>Worst case: nothing changes</b></div>
+    </div>
+  </div>
+
+  <p class="foot">Abate prototype · every screen ends in one action: <b>Check</b>, <b>Appeal</b>, or <b>Exempt</b>.<br>Part of <a href="https://github.com/yojahny55/duncan-ideas">duncan-ideas</a></p>
+</div>
+
+<script>
+const tabs=[...document.querySelectorAll('.tab')];
+const screens=[...document.querySelectorAll('.screen')];
+const ink=document.getElementById('ink');
+const cta=document.getElementById('ctaBtn');
+const CTAS=[
+  ['CHECK MY ASSESSMENT — FREE','No login · Appealing can\u2019t raise your bill · <b>Worst case: nothing changes</b>'],
+  ['SEE MY ODDS BEFORE I PAY','Free odds board \u00b7 refund if the county is fairly assessed'],
+  ['FILE MY EVIDENCE PACKET \u2014 $59','One-time \u00b7 county-format letter \u00b7 hearing coach'],
+  ['LOCK IN MY SAVINGS \u2014 RE-AUDIT $39/YR','Next cycle\u2019s notice arrives \u2192 we diff it and hold the clock']
+];
+let anim={0:0,1:0};
+function setInk(t){ink.style.left=t.offsetLeft+'px';ink.style.width=t.offsetWidth+'px';}
+function runOdds(){
+  if(anim[1])return;anim[1]=1;
+  [['o1',61,'good'],['o2',38,'mid'],['o3',19,'bad']].forEach(([id,v],i)=>{
+    const el=document.getElementById(id);let n=0;
+    const iv=setInterval(()=>{n+=2;if(n>=v){n=v;clearInterval(iv);}el.innerHTML=n+'%<small>'+(id==='o1'?'WITH 3 COMPS':id==='o2'?'VALUE ONLY':'NO EVIDENCE')+'</small>';},18);
+  });
+  setTimeout(()=>document.querySelectorAll('#s1 .fill').forEach(f=>f.style.width=f.dataset.w+'%'),80);
+}
+function runDial(){
+  if(anim[0])return;anim[0]=1;
+  setTimeout(()=>{document.getElementById('needle').style.transform='rotate(58deg)';},150);
+}
+function go(i){
+  tabs.forEach((t,j)=>t.classList.toggle('on',j===i));
+  screens.forEach((s,j)=>s.classList.toggle('on',j===i));
+  setInk(tabs[i]);
+  cta.innerHTML=CTAS[i][0];
+  document.querySelector('.cta .hint').innerHTML=CTAS[i][1];
+  if(i===0)runDial();
+  if(i===1)runOdds();
+  screens[i].scrollTop=0;
+}
+tabs.forEach((t,i)=>t.addEventListener('click',()=>go(i)));
+cta.addEventListener('click',()=>go(Math.min(3,(tabs.findIndex(t=>t.classList.contains('on'))+1))));
+setInk(tabs[0]);
+setTimeout(runDial,400);
+
+/* countdown to May 15 (demo) */
+const cdEl=document.getElementById('cd');
+function tick(){
+  const now=new Date();
+  let target=new Date(now.getFullYear(),4,15);
+  if(target<now)target=new Date(now.getFullYear()+1,4,15);
+  cdEl.textContent=Math.ceil((target-now)/864e5);
+}
+tick();
+</script>
+</body>
+</html>
