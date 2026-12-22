@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TenCopies 🕯️ — The Death-Admin Copilot (Prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FAF7F2; --card:#FFFDF8; --line:#E7E0D4; --line2:#D8CFBE;
+    --ink:#22252A; --muted:#6E6A63; --faint:#9A948A;
+    --evergreen:#1E3A32; --evergreen2:#2C5248; --sage:#7A9E7E; --sage-bg:#EDF3EC;
+    --amber:#E8A33D; --amber-bg:#FBF1DF; --clay:#B4552D;
+    --mono:'JetBrains Mono',monospace; --disp:'Fraunces',serif; --body:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#EFEAE1;color:var(--ink);font-family:var(--body);display:flex;justify-content:center;min-height:100vh;padding:24px 12px}
+  .phone{width:410px;max-width:100%;background:var(--paper);border:1px solid var(--line2);border-radius:28px;overflow:hidden;box-shadow:0 24px 70px rgba(60,50,30,.18);position:relative}
+
+  header{padding:18px 20px 8px;display:flex;align-items:center;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand .mark{width:38px;height:38px;border-radius:12px;background:var(--evergreen);color:#F5EFE1;display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-weight:800;font-size:17px}
+  header h1{font-family:var(--disp);font-size:20px;font-weight:800;color:var(--evergreen)}
+  .sub{font-size:11px;color:var(--muted);margin-top:1px}
+  .candle{width:40px;height:40px;border-radius:12px;border:1px solid var(--line2);background:var(--card);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:all .2s}
+  .candle.on{background:var(--amber-bg);border-color:var(--amber)}
+  .tagline{padding:2px 20px 12px;font-size:12px;color:var(--muted);line-height:1.5}
+  .tagline b{color:var(--evergreen)}
+
+  .tabs{display:flex;gap:6px;padding:0 16px 14px}
+  .tab{flex:1;text-align:center;padding:9px 0;border-radius:10px;font-size:12.5px;font-weight:600;color:var(--muted);background:var(--card);border:1px solid var(--line);cursor:pointer;transition:all .15s}
+  .tab.active{background:var(--evergreen);color:#F5EFE1;border-color:var(--evergreen)}
+  .view{display:none;padding:0 16px 22px;flex-direction:column;gap:12px}
+  .view.active{display:flex}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .card h3{font-family:var(--disp);font-size:15px;color:var(--evergreen);margin-bottom:6px}
+  .muted{color:var(--muted);font-size:12px}
+  .mono{font-family:var(--mono)}
+
+  /* ---- 72 hours: one card at a time ---- */
+  .stepcount{display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .stepdots{display:flex;gap:5px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--line2)}
+  .dot.done{background:var(--sage)}
+  .dot.now{background:var(--amber);transform:scale(1.25)}
+  .task{background:var(--card);border:1.5px solid var(--line2);border-radius:18px;padding:20px;position:relative;overflow:hidden;transition:opacity .25s, transform .25s}
+  .task.sweep{animation:sweep .45s ease}
+  @keyframes sweep{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
+  .task .when{font-family:var(--mono);font-size:10.5px;letter-spacing:1.5px;color:var(--clay);text-transform:uppercase}
+  .task h2{font-family:var(--disp);font-size:21px;font-weight:800;color:var(--ink);margin:8px 0 6px;line-height:1.25}
+  .task p{font-size:13.5px;color:var(--muted);line-height:1.6}
+  .task p b{color:var(--ink)}
+  .task .detail{margin-top:12px;background:var(--amber-bg);border:1px solid rgba(232,163,61,.4);border-radius:12px;padding:11px 13px;font-size:12.5px;line-height:1.55;color:#6B4A12}
+  .task .detail code{font-family:var(--mono);font-size:11.5px;background:rgba(232,163,61,.15);padding:1px 5px;border-radius:4px}
+  .did{width:100%;margin-top:16px;padding:15px;border-radius:13px;border:none;font-size:15px;font-weight:700;cursor:pointer;background:var(--evergreen);color:#F5EFE1;font-family:var(--body);transition:all .15s}
+  .did:active{transform:scale(.98)}
+  .allDone{text-align:center;padding:26px 10px}
+  .allDone .flame{font-size:34px}
+  .allDone h2{font-family:var(--disp);font-size:20px;color:var(--evergreen);margin:10px 0 6px}
+
+  /* copy ledger rack */
+  .rack{margin-top:2px}
+  .rack h4{font-family:var(--disp);font-size:13.5px;color:var(--evergreen);margin-bottom:8px}
+  .slots{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+  .slot{aspect-ratio:1/1.15;border-radius:10px;border:1.5px dashed var(--line2);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono);font-size:10px;color:var(--faint);gap:3px;transition:all .3s}
+  .slot .n{font-size:14px;font-weight:700;color:var(--line2)}
+  .slot.given{border:1.5px solid var(--sage);background:var(--sage-bg)}
+  .slot.given .n{color:var(--evergreen)}
+  .slot.given .to{font-size:8.5px;color:var(--evergreen2);font-weight:700}
+  .racknote{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
+
+  /* ---- phase map ---- */
+  .hours{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 16px}
+  .hours .row{display:flex;justify-content:space-between;align-items:baseline}
+  .hours .big{font-family:var(--mono);font-size:19px;font-weight:700;color:var(--evergreen)}
+  .hours .of{font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .bar{height:10px;border-radius:6px;background:var(--line);margin-top:10px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,var(--sage),var(--evergreen2));transition:width 1.2s ease}
+  .hours .note{font-size:11.5px;color:var(--muted);margin-top:9px;line-height:1.5}
+  .phase{display:flex;gap:12px}
+  .rail{display:flex;flex-direction:column;align-items:center;width:14px;flex-shrink:0}
+  .knob{width:14px;height:14px;border-radius:50%;background:var(--line2);border:3px solid var(--paper);box-shadow:0 0 0 1.5px var(--line2);margin-top:4px;flex-shrink:0}
+  .knob.done{background:var(--sage);box-shadow:0 0 0 1.5px var(--sage)}
+  .knob.now{background:var(--amber);box-shadow:0 0 0 1.5px var(--amber)}
+  .stem{width:2px;flex:1;background:var(--line2);margin:4px 0}
+  .phase .body{padding-bottom:18px;flex:1}
+  .phase .pname{font-family:var(--disp);font-size:15px;font-weight:800;color:var(--evergreen)}
+  .phase .ptime{font-family:var(--mono);font-size:10.5px;color:var(--faint);margin:2px 0 6px}
+  .phase .pdesc{font-size:12.5px;color:var(--muted);line-height:1.55}
+  .youhere{display:inline-block;font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:1px;color:#6B4A12;background:var(--amber-bg);border:1px solid var(--amber);border-radius:20px;padding:2px 9px;margin-left:8px;vertical-align:2px}
+  .deadline{margin-top:8px;background:var(--amber-bg);border:1px solid rgba(232,163,61,.45);border-radius:10px;padding:9px 12px;font-size:12px;color:#6B4A12;line-height:1.5}
+  .deadline .mono{font-weight:700}
+  .deadline.done{background:var(--sage-bg);border-color:rgba(122,158,126,.5);color:#3D5A40}
+
+  /* ---- institutions ---- */
+  .inst{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .inst .head{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;cursor:pointer}
+  .inst .head .name{font-weight:700;font-size:13.5px}
+  .inst .head .tag{font-family:var(--mono);font-size:10px;padding:3px 9px;border-radius:20px;font-weight:700}
+  .t-week1{background:var(--amber-bg);color:#8A5B12}
+  .t-month{background:#E8EDF3;color:#3A5570}
+  .t-any{background:var(--sage-bg);color:#3D5A40}
+  .inst .body{display:none;padding:0 15px 15px;font-size:12.5px;line-height:1.6;color:var(--muted)}
+  .inst.open .body{display:block}
+  .inst .kv{display:flex;gap:8px;margin-top:7px}
+  .inst .kv .k{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--evergreen);width:86px;flex-shrink:0;padding-top:2px;letter-spacing:.5px}
+  .inst .kv .v{flex:1}
+  .inst .crowd{margin-top:10px;background:var(--sage-bg);border-radius:10px;padding:9px 12px;font-size:12px;color:#3D5A40}
+  .inst .crowd .mono{font-weight:700}
+  .inst .dont{margin-top:8px;background:#F9ECE4;border-radius:10px;padding:9px 12px;font-size:12px;color:#7C3E1E}
+
+  /* ---- letters ---- */
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{font-size:12px;font-weight:600;padding:7px 13px;border-radius:20px;border:1px solid var(--line2);background:var(--card);color:var(--muted);cursor:pointer;transition:all .15s}
+  .chip.active{background:var(--evergreen);border-color:var(--evergreen);color:#F5EFE1}
+  .letterhead{background:var(--card);border:1px solid var(--line2);border-radius:6px;padding:22px 20px;font-size:12.5px;line-height:1.75;color:#333;box-shadow:0 2px 10px rgba(60,50,30,.06)}
+  .letterhead .lh{font-family:var(--disp);font-size:15px;font-weight:800;color:var(--evergreen);border-bottom:2px solid var(--evergreen);padding-bottom:8px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:baseline}
+  .letterhead .lh span{font-family:var(--mono);font-size:9.5px;color:var(--faint);font-weight:400}
+  .letterhead .date{font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:12px}
+  .letterhead .re{font-weight:700;margin-bottom:10px}
+  .letterhead .sig{margin-top:16px;font-family:var(--disp);font-size:14px}
+  .letterhead .encl{margin-top:14px;padding-top:10px;border-top:1px dashed var(--line2);font-size:11px;color:var(--muted)}
+  .letterhead .hl{background:var(--amber-bg);padding:0 3px;border-radius:3px}
+  .draftbtn{width:100%;margin-top:12px;padding:13px;border-radius:12px;border:1px solid var(--line2);background:var(--card);font-size:13.5px;font-weight:700;color:var(--evergreen);cursor:pointer;font-family:var(--body)}
+
+  /* ---- never-do ---- */
+  .never{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 16px}
+  .never h3{font-family:var(--disp);font-size:14.5px;color:var(--clay);margin-bottom:9px}
+  .never li{list-style:none;font-size:12.5px;color:var(--muted);line-height:1.55;padding:5px 0 5px 24px;position:relative;border-bottom:1px solid var(--paper)}
+  .never li:last-child{border-bottom:none}
+  .never li:before{content:"✕";position:absolute;left:4px;color:var(--clay);font-weight:700;font-size:11px}
+
+  footer{padding:0 20px 18px;text-align:center;font-size:10.5px;color:var(--faint);line-height:1.6}
+
+  /* ---- quiet mode overlay ---- */
+  .quiet{position:absolute;inset:0;background:rgba(24,22,18,.94);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:50;text-align:center;padding:30px;border-radius:28px}
+  .quiet.on{display:flex}
+  .quiet .flame{font-size:44px;animation:flicker 3s ease-in-out infinite}
+  @keyframes flicker{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.82;transform:scale(.97)}}
+  .quiet p{color:#E8E2D6;font-family:var(--disp);font-size:19px;line-height:1.5;max-width:280px}
+  .quiet .small{font-family:var(--body);font-size:12px;color:#A79F90;max-width:260px;line-height:1.6}
+  .quiet button{margin-top:8px;padding:11px 22px;border-radius:22px;border:1px solid #5A5346;background:transparent;color:#E8E2D6;font-size:12.5px;cursor:pointer;font-family:var(--body)}
+</style>
+</head>
+<body>
+<div class="phone">
+  <header>
+    <div class="brand">
+      <div class="mark">10</div>
+      <div>
+        <h1>TenCopies</h1>
+        <div class="sub">Estate of Elena M. Reyes · executor since Dec 8</div>
+      </div>
+    </div>
+    <button class="candle" id="candleBtn" title="Quiet Mode" onclick="toggleQuiet()">🕯️</button>
+  </header>
+  <div class="tagline">"The funeral home said: <b>get ten certified copies.</b><br>This is everything those ten copies unlock."</div>
+
+  <div class="tabs">
+    <div class="tab active" data-v="v72" onclick="go(this)">72 Hours</div>
+    <div class="tab" data-v="vmap" onclick="go(this)">Phase Map</div>
+    <div class="tab" data-v="vinst" onclick="go(this)">Institutions</div>
+    <div class="tab" data-v="vletter" onclick="go(this)">Letters</div>
+  </div>
+
+  <!-- ============ 72 HOURS ============ -->
+  <div class="view active" id="v72">
+    <div class="stepcount">
+      <span id="stepLabel">STEP 1 OF 6</span>
+      <div class="stepdots" id="dots"></div>
+    </div>
+    <div class="task" id="taskCard"></div>
+    <div class="card rack">
+      <h4>Your ten copies</h4>
+      <div class="slots" id="slots"></div>
+      <div class="racknote" id="rackNote">Certified copies you've handed out are logged here — with the date and tracking number. You'll never have to remember who got copy #4.</div>
+    </div>
+  </div>
+
+  <!-- ============ PHASE MAP ============ -->
+  <div class="view" id="vmap">
+    <div class="hours">
+      <div class="row">
+        <span class="big" id="hrsDone">0</span>
+        <span class="of">of ~570 hours · EstateExec estimate</span>
+      </div>
+      <div class="bar"><i id="hrsBar"></i></div>
+      <div class="note">The whole job, made visible and finite. You've done <b>230 hours</b> in 13 days — that's ahead of most executors. ~340 to go, and most of it isn't you.</div>
+    </div>
+    <div class="card" style="padding:16px 16px 4px">
+      <div class="phase">
+        <div class="rail"><div class="knob done"></div><div class="stem"></div></div>
+        <div class="body">
+          <div class="pname">Days 0–7 · The First Moves</div>
+          <div class="ptime">DEC 8 – DEC 15 · ~40 HRS</div>
+          <div class="pdesc">Pronouncement, funeral home, 10–15 certified copies, SSA notice, employer, secure the home &amp; mail.</div>
+          <div class="deadline done">✓ Done Dec 15 — <span class="mono">6 tasks, 0 missed</span></div>
+        </div>
+      </div>
+      <div class="phase">
+        <div class="rail"><div class="knob now"></div><div class="stem"></div></div>
+        <div class="body">
+          <div class="pname">Weeks 2–6 · The Notifications<span class="youhere">YOU ARE HERE</span></div>
+          <div class="ptime">DEC 15 – JAN 22 · ~120 HRS</div>
+          <div class="pdesc">Banks &amp; brokerages (with Letters), the three credit bureaus, USPS, DMV, utilities, insurers. Mail Triage runs daily.</div>
+          <div class="deadline">⚠ Creditor-claim window closes <span class="mono">in 41 days — Feb 1, 2027</span>. Newspaper notice must run before then.</div>
+          <div class="deadline">⚠ Deceased alerts at all 3 bureaus — <span class="mono">do this week</span>. It's the identity-theft shield.</div>
+        </div>
+      </div>
+      <div class="phase">
+        <div class="rail"><div class="knob"></div><div class="stem"></div></div>
+        <div class="body">
+          <div class="pname">Months 2–6 · Probate</div>
+          <div class="ptime">JAN – JUN 2027 · ~250 HRS</div>
+          <div class="pdesc">File the will, petition for Letters Testamentary, inventory, pay valid claims from the estate account. Court check-ins ~monthly.</div>
+        </div>
+      </div>
+      <div class="phase">
+        <div class="rail"><div class="knob"></div><div class="stem"></div></div>
+        <div class="body">
+          <div class="pname">Year 1 · The Final Paperwork</div>
+          <div class="ptime">JUN 2027 – DEC 2027 · ~120 HRS</div>
+          <div class="pdesc">Final 1040 (part-year, "deceased" box), final 1099s, close remaining accounts <i>after</i> the return is filed.</div>
+          <div class="deadline">📅 Final 1040 due <span class="mono">Apr 15, 2028</span> — TenCopies will nudge you in Mar 2028.</div>
+        </div>
+      </div>
+      <div class="phase">
+        <div class="rail"><div class="knob"></div></div>
+        <div class="body">
+          <div class="pname">Close</div>
+          <div class="ptime">TARGET: SPRING 2028 · ~40 HRS</div>
+          <div class="pdesc">Final accounting to beneficiaries, distribution per the will, one quiet candle.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ INSTITUTIONS ============ -->
+  <div class="view" id="vinst">
+    <div class="muted" style="font-size:12px;line-height:1.5">What each institution actually needs, who to call, and what other executors saw. Tap to open. Crowd turnarounds are reported by families like yours — n grows with every settlement.</div>
+
+    <div class="inst open">
+      <div class="head" onclick="this.parentElement.classList.toggle('open')"><span class="name">🏛️ Social Security Administration</span><span class="tag t-week1">WEEK 1</span></div>
+      <div class="body">
+        <div class="kv"><span class="k">NEEDS</span><span class="v">Death report (funeral home usually files it) + your relationship proof. The <span class="hl" style="background:var(--amber-bg)">survivor's $255 burial benefit</span> must be claimed within 2 years.</span></div>
+        <div class="kv"><span class="k">CALL</span><span class="v mono">1-800-772-1213 · or the 8am–7pm local office line in your playbook</span></div>
+        <div class="kv"><span class="k">COSTS YOU</span><span class="v">~2 hrs (mostly the hold music)</span></div>
+        <div class="crowd">What others saw: benefit approved on first call <span class="mono">71% (n=1,204)</span> — bring the death certificate copy + your ID.</div>
+        <div class="dont">Don't: return her Medicare card by mail without calling about final-month coverage first.</div>
+      </div>
+    </div>
+
+    <div class="inst">
+      <div class="head" onclick="this.parentElement.classList.toggle('open')"><span class="name">🏦 Chase — checking &amp; savings</span><span class="tag t-week1">WEEK 2–3</span></div>
+      <div class="body">
+        <div class="kv"><span class="k">NEEDS</span><span class="v">Certified death certificate copy + <b>Letters Testamentary</b> (or small-estate affidavit if under your state's threshold — Elena's estate qualifies in FL: ≤ $75k).</span></div>
+        <div class="kv"><span class="k">WHERE</span><span class="v">In branch, with the executor. Online/chat will bounce you — they can't verify Letters remotely.</span></div>
+        <div class="kv"><span class="k">COSTS YOU</span><span class="v">~3 hrs incl. travel</span></div>
+        <div class="crowd">What others saw: estate account opened <span class="mono">median 2–3 weeks (n=412)</span>. Ask for the estate account number <b>in writing</b>.</div>
+        <div class="dont">Don't: authorize any debit pull, and don't let them "roll it into your account" — commingling is the #1 executor mistake.</div>
+      </div>
+    </div>
+
+    <div class="inst">
+      <div class="head" onclick="this.parentElement.classList.toggle('open')"><span class="name">🛡️ The 3 Credit Bureaus — deceased alerts</span><span class="tag t-week1">THIS WEEK</span></div>
+      <div class="body">
+        <div class="kv"><span class="k">NEEDS</span><span class="v">Death certificate copy + Letters, mailed (each bureau separately — there is no shared form).</span></div>
+        <div class="kv"><span class="k">WHY NOW</span><span class="v">Post-death identity theft is a known racket: cards get opened in the dead person's name for months. The alert + file freeze is the shield.</span></div>
+        <div class="kv"><span class="k">COSTS YOU</span><span class="v">~1.5 hrs (3 envelopes)</span></div>
+        <div class="crowd">What others saw: alerts active <span class="mono">within 10 days (n=689)</span>. TenCopies drafts all three letters — one click each.</div>
+        <div class="dont">Don't: cancel her cards yourself before the bureaus are alerted — the freeze must come first.</div>
+      </div>
+    </div>
+
+    <div class="inst">
+      <div class="head" onclick="this.parentElement.classList.toggle('open')"><span class="name">📄 IRS — Employer ID Number (EIN)</span><span class="tag t-month">MONTH 1</span></div>
+      <div class="body">
+        <div class="kv"><span class="k">NEEDS</span><span class="v">Nothing but SSN of the responsible party. The estate needs an EIN to open its bank account and file the final 1040.</span></div>
+        <div class="kv"><span class="k">WHERE</span><span class="v">IRS online — <b>20 minutes, free</b>, instant. Form SS-4 by mail is the slow path; skip it.</span></div>
+        <div class="crowd">What others saw: EIN issued <span class="mono">same day (n=2,341)</span>. Save the confirmation PDF to the vault.</div>
+        <div class="dont">Don't: use Elena's SSN for estate income — that's how executors get personally taxed.</div>
+      </div>
+    </div>
+
+    <div class="inst">
+      <div class="head" onclick="this.parentElement.classList.toggle('open')"><span class="name">📮 USPS — mail forwarding for the estate</span><span class="tag t-any">ANY TIME</span></div>
+      <div class="body">
+        <div class="kv"><span class="k">NEEDS</span><span class="v">PS Form 3575 + copy of Letters. Forward to the estate address, not your home — the deluge belongs to the estate.</span></div>
+        <div class="kv"><span class="k">COSTS YOU</span><span class="v">~1 hr</span></div>
+        <div class="crowd">What others saw: active <span class="mono">3–5 days (n=517)</span>. Then snap every stack into Mail Triage — it files each piece automatically.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ LETTERS ============ -->
+  <div class="view" id="vletter">
+    <div class="chips">
+      <div class="chip active" onclick="pickLetter(this,'bank')">Bank notification</div>
+      <div class="chip" onclick="pickLetter(this,'bureau')">Bureau deceased alert</div>
+      <div class="chip" onclick="pickLetter(this,'employer')">Employer / benefits</div>
+    </div>
+    <div class="letterhead" id="letterBox"></div>
+    <button class="draftbtn" onclick="alert('Prototype: in the full app this exports as a letterhead PDF, logged in your Copy Ledger with the send date.')">⤓ Export as PDF &amp; log in Copy Ledger</button>
+  </div>
+
+  <footer>TenCopies prototype · the executor's copilot · never "decedent," never alarm-red, never confetti —<br>one quiet candle at Close. That's the whole brand.</footer>
+
+  <!-- quiet mode -->
+  <div class="quiet" id="quiet">
+    <div class="flame">🕯️</div>
+    <p>Everything is held.<br>Come back when you're ready.</p>
+    <div class="small">Deadlines keep their dates. Notifications stay silent. The creditor window still has 41 days — it will wait for you.</div>
+    <button onclick="toggleQuiet()">Return</button>
+  </div>
+</div>
+
+<script>
+/* ---------- 72 hours: one card at a time ---------- */
+const tasks=[
+ {when:"Day 1 · with the funeral home",title:"Order 10–15 certified copies of the death certificate",
+  body:"Not the photocopies — the <b>certified</b> ones, with the raised seal. Every bank, bureau, and court wants one, and you can't retro-fit them cheaply later.",
+  detail:"Hillsborough County: <code>hsdoc.hillsborough.fl.us</code> or at-the-window. Cost ≈ <code>$18.50 first / $6.50 each after</code>. TenCopies logs each copy you hand out in the rack below.",giveSlot:true},
+ {when:"Day 1–2",title:"Notify the Social Security Administration",body:"Call or visit. Ask about the <b>$255 survivor's burial benefit</b> — it has a 2-year clock, and funeral homes often bill you before you've claimed it.",
+  detail:"Bring: death certificate copy, your ID, proof of relationship. The funeral home usually files the death report itself — confirm they did."},
+ {when:"Day 2–3",title:"Tell her employer",body:"Benefits, final paycheck, any life insurance through work. HR will ask who the executor is — that's you, and they'll want the Letters later.",
+  detail:"TenCopies drafts this letter. It takes 90 seconds and you won't have to remember the wording at 11pm."},
+ {when:"Week 1",title:"Secure the house, the car, and the mail",body:"Locks, insurance call (notify the carrier — policies often pause coverage clauses), USPS forwarding <b>to the estate</b>, and pets if applicable.",
+  detail:"Change the alarm code to the estate account's contact number, not your cell — the next executor shouldn't need you for access."},
+ {when:"Week 1",title:"Freeze the identity — all 3 bureaus",body:"Equifax, Experian, TransUnion, separately. This is the post-death identity-theft shield: dead people keep getting credit cards opened in their name for months.",
+  detail:"One letter each — TenCopies drafts all three. Mail certified. The freeze must exist before you cancel any cards."},
+ {when:"Week 2",title:"Open the estate bank account",body:"With the EIN (20 min online, free) + Letters + 2 certified copies. Never commingle — the estate account is a separate person as far as the law is concerned.",
+  detail:"Chase median: 2–3 weeks with complete paperwork. Ask for the account number in writing."}
+];
+let step=0;
+const dotsEl=document.getElementById('dots');
+tasks.forEach(()=>{const d=document.createElement('div');d.className='dot';dotsEl.appendChild(d)});
+function renderDots(){[...dotsEl.children].forEach((d,i)=>{d.className='dot'+(i<step?' done':i===step?' now':'')})}
+function renderTask(){
+  const el=document.getElementById('taskCard');
+  if(step>=tasks.length){
+    el.innerHTML='<div class="allDone"><div class="flame">🕯️</div><h2>The first week is done.</h2><p class="muted">Six tasks. Zero missed deadlines. Everything from here is on the Phase Map — and most of it isn\'t you.</p></div>';
+    document.getElementById('stepLabel').textContent='COMPLETE';
+    renderDots();return;
+  }
+  const t=tasks[step];
+  el.classList.remove('sweep');void el.offsetWidth;el.classList.add('sweep');
+  el.innerHTML=`<div class="when">${t.when}</div><h2>${t.title}</h2><p>${t.body}</p>
+  ${t.detail?`<div class="detail">${t.detail}</div>`:''}
+  <button class="did" onclick="done()">I did this</button>`;
+  document.getElementById('stepLabel').textContent=`STEP ${step+1} OF ${tasks.length}`;
+  renderDots();
+}
+function done(){
+  if(tasks[step]&&tasks[step].giveSlot){fillSlot()}
+  step++;renderTask();
+}
+/* copy ledger rack */
+const slotPlan=[null,'Chase','—','—','Equifax','Experian','TransUnion','—','—','—','—'];
+const slotsEl=document.getElementById('slots');
+function buildSlots(){
+  slotsEl.innerHTML='';
+  for(let i=1;i<=10;i++){
+    const s=document.createElement('div');s.className='slot';s.id='slot'+i;
+    s.innerHTML=`<span class="n">${i}</span><span class="to"></span>`;
+    slotsEl.appendChild(s);
+  }
+}
+let slotsFilled=0;
+function fillSlot(){
+  slotsFilled++;
+  const s=document.getElementById('slot'+slotsFilled);
+  if(!s)return;
+  s.classList.add('given');
+  const to=s.querySelector('.to');
+  const label=[' Funeral home','SSA','Employer','—','Equifax','Experian','TransUnion','USPS','IRS','Court'][slotsFilled-1]||'—';
+  to.textContent=label.trim();
+  document.getElementById('rackNote').innerHTML=`<b style="color:var(--evergreen)">${slotsFilled} of 10 copies placed</b> — each logged with date + tracking. Copy #1 stays in the vault with the will.`;
+}
+buildSlots();renderTask();
+
+/* ---------- tabs ---------- */
+function go(el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(el.dataset.v).classList.add('active');
+  if(el.dataset.v==='vmap')animateHours();
+}
+/* ---------- hours bar ---------- */
+let hrsAnim=false;
+function animateHours(){
+  if(hrsAnim)return;hrsAnim=true;
+  document.getElementById('hrsBar').style.width='40%';
+  let v=0;const target=230;const iv=setInterval(()=>{v+=10;if(v>=target){v=target;clearInterval(iv)}document.getElementById('hrsDone').textContent=v},30);
+}
+/* ---------- letters ---------- */
+const letters={
+ bank:`<div class="lh">Elena M. Reyes — Estate<span>NOTIFICATION OF DEATH</span></div>
+ <div class="date">December 21, 2026 · Certified mail #7714 2210 0001 2345 6789</div>
+ <div class="re">Re: Notification of death — Account ending ••4471</div>
+ <p>I am writing as the duly appointed executor of the Estate of <span class="hl">Elena Maria Reyes</span>, who passed away on December 8, 2026.</p>
+ <p style="margin-top:10px">Please freeze all activity on the referenced account and any associated credit products. Enclosed please find certified copies of the death certificate and Letters Testamentary. Kindly confirm in writing:</p>
+ <p style="margin-top:8px">1. The date all activity was frozen<br>2. The estate account number once opened<br>3. Any fees assessed after date of death</p>
+ <p style="margin-top:10px">Please direct all future correspondence to the estate address above. Do not contact beneficiaries individually regarding account balances.</p>
+ <div class="sig">— Marisol Reyes, Executor<br><span style="font-family:var(--body);font-size:11px;color:var(--muted)">Estate of Elena M. Reyes · Case 2027-3141-PROB</span></div>
+ <div class="encl">Enclosures: certified death certificate (copy 2 of 10) · Letters Testamentary (copy) · Executor ID</div>`,
+ bureau:`<div class="lh">Elena M. Reyes — Estate<span>DECEASED ALERT &amp; FILE FREEZE</span></div>
+ <div class="date">December 21, 2026 · Certified mail #7714 2210 0001 2345 6790</div>
+ <div class="re">Re: Request for decedent file notation — SSN •••-••-6721</div>
+ <p>Please place a <span class="hl">decedent notation and security freeze</span> on the consumer file of Elena Maria Reyes (DOB 04/12/1943, deceased 12/08/2026).</p>
+ <p style="margin-top:10px">Enclosed: certified death certificate copy, Letters Testamentary, and executor identification. Please also notify the other nationwide consumer reporting agencies per the FCRA §605(a) decedent provisions, and confirm activation in writing within 10 days.</p>
+ <p style="margin-top:10px">I am the executor and will monitor this file for any inquiries not originated by the estate.</p>
+ <div class="sig">— Marisol Reyes, Executor</div>
+ <div class="encl">Enclosures: death certificate (copy 5 of 10) · Letters Testamentary · ID · This letter is bureau-specific — Equifax, Experian, TransUnion each require their own.</div>`,
+ employer:`<div class="lh">Elena M. Reyes — Estate<span>EMPLOYER NOTIFICATION</span></div>
+ <div class="date">December 21, 2026</div>
+ <div class="re">Re: Final pay, benefits, and any group life insurance — Elena M. Reyes, (retired)</div>
+ <p>Elena Maria Reyes passed away on December 8, 2026. As executor of her estate, I am requesting:</p>
+ <p style="margin-top:8px">1. Status and date of her <span class="hl">final paycheck</span> (payable to the estate — EIN to follow)<br>2. Any <span class="hl">group life insurance</span> coverage and the claim procedure<br>3. Confirmation of when health coverage ended, for final-billing purposes</p>
+ <p style="margin-top:10px">Her personnel file should be directed to the estate. Please do not release account details to family members individually until Letters are issued — I will provide copies to whom the court authorizes.</p>
+ <div class="sig">— Marisol Reyes, Executor</div>
+ <div class="encl">Enclosures: death certificate (copy 3 of 10) · Executor contact</div>`
+};
+function pickLetter(el,kind){
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  const box=document.getElementById('letterBox');
+  box.style.opacity=0;
+  setTimeout(()=>{box.innerHTML=letters[kind];box.style.transition='opacity .25s';box.style.opacity=1},120);
+}
+document.getElementById('letterBox').innerHTML=letters.bank;
+
+/* ---------- quiet mode ---------- */
+function toggleQuiet(){
+  const q=document.getElementById('quiet'),b=document.getElementById('candleBtn');
+  q.classList.toggle('on');b.classList.toggle('on');
+}
+</script>
+</body>
+</html>
