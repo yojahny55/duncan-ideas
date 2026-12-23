@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WallSticker 🏷️ — Price-Gate Breaker (Prototype)</title>
+<style>
+:root{
+  --bg:#0B0E14;
+  --card:#141926;
+  --card-2:#1B2233;
+  --line:rgba(255,255,255,.09);
+  --txt:#EDF1F7;
+  --dim:rgba(237,241,247,.55);
+  --amber:#FFB454;
+  --green:#3FB950;
+  --coral:#E5484D;
+  --blue:#58A6FF;
+  --violet:#A78BFA;
+  --mono:'JetBrains Mono','SF Mono',Menlo,monospace;
+  --sans:-apple-system,'Segoe UI',Inter,Roboto,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  background:var(--bg);
+  background-image:radial-gradient(900px 500px at 50% -10%,rgba(255,180,84,.07),transparent 60%);
+  font-family:var(--sans);color:var(--txt);
+  display:flex;align-items:center;justify-content:center;
+  min-height:100vh;padding:20px 12px;
+}
+.stage{width:100%;max-width:400px;display:flex;flex-direction:column;gap:14px}
+.brand{text-align:center;font-size:20px;font-weight:800;letter-spacing:.4px}
+.brand em{color:var(--amber);font-style:normal}
+.brand small{display:block;font-size:11px;font-weight:500;color:var(--dim);margin-top:2px}
+
+.phone{
+  background:var(--card);border:1px solid var(--line);border-radius:28px;
+  overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.5);
+}
+.screen{height:640px;overflow-y:auto;position:relative;scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+
+/* --- fake business page (the gated site) --- */
+.biz{padding:0 0 90px}
+.biz-hero{
+  height:120px;background:linear-gradient(135deg,#2b3550,#1a2236);
+  display:flex;align-items:flex-end;padding:14px;
+}
+.biz-name{font-size:17px;font-weight:800}
+.biz-sub{font-size:11px;color:var(--dim)}
+.biz-body{padding:14px}
+.gate-box{
+  background:var(--card-2);border:1px dashed rgba(229,72,77,.5);border-radius:14px;
+  padding:16px;text-align:center;
+}
+.gate-box h3{font-size:15px;margin-bottom:6px}
+.gate-box p{font-size:12px;color:var(--dim);margin-bottom:12px}
+.gate-box input{
+  width:100%;background:#0e1320;border:1px solid var(--line);border-radius:8px;
+  color:var(--txt);padding:10px 12px;font-size:13px;margin-bottom:8px;
+}
+.gate-btn{
+  width:100%;background:var(--coral);color:#fff;border:none;border-radius:8px;
+  padding:11px;font-size:13px;font-weight:700;cursor:pointer;
+}
+.biz-reviews{margin-top:14px;font-size:12px;color:var(--dim);line-height:1.7}
+
+/* --- WallSticker overlay badge --- */
+.ws-badge{
+  position:absolute;top:10px;right:10px;z-index:5;
+  background:rgba(11,14,20,.92);border:1px solid var(--amber);
+  color:var(--amber);border-radius:999px;padding:6px 11px;
+  font-family:var(--mono);font-size:10.5px;font-weight:700;cursor:pointer;
+  backdrop-filter:blur(4px);
+  animation:pulse 2.4s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,180,84,.35)}50%{box-shadow:0 0 0 7px rgba(255,180,84,0)}}
+
+/* --- WallSticker panel --- */
+.panel{
+  position:absolute;inset:0;z-index:10;background:var(--bg);
+  transform:translateY(102%);transition:transform .35s cubic-bezier(.2,.8,.2,1);
+  display:flex;flex-direction:column;
+}
+.panel.open{transform:translateY(0)}
+.panel-head{
+  padding:14px 16px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.panel-head .t{font-weight:800;font-size:14px}
+.panel-head .t span{color:var(--amber)}
+.close-x{
+  background:var(--card-2);border:1px solid var(--line);color:var(--txt);
+  width:28px;height:28px;border-radius:8px;cursor:pointer;font-size:13px;
+}
+.panel-body{flex:1;overflow-y:auto;padding:14px 16px 90px;scrollbar-width:none}
+.panel-body::-webkit-scrollbar{display:none}
+
+.verdict{
+  border:1px solid rgba(229,72,77,.45);background:rgba(229,72,77,.08);
+  border-radius:12px;padding:12px 14px;margin-bottom:14px;
+  font-size:13px;line-height:1.5;
+}
+.verdict b{color:var(--coral)}
+
+.sec-label{
+  font-family:var(--mono);font-size:10px;letter-spacing:1.4px;
+  color:var(--dim);text-transform:uppercase;margin:16px 0 8px;
+}
+
+/* crowd price */
+.crowd{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;
+}
+.crowd .range{font-family:var(--mono);font-size:21px;font-weight:700;color:var(--amber)}
+.crowd .median{font-size:12px;color:var(--dim);margin-top:4px}
+.crowd .median b{color:var(--green)}
+.bar{height:6px;background:var(--card-2);border-radius:4px;margin-top:10px;position:relative;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,var(--coral),var(--amber),var(--green));border-radius:4px;left:12%;right:18%}
+.n-tag{font-family:var(--mono);font-size:10px;color:var(--dim);margin-top:8px}
+
+/* transparent nearby */
+.biz-row{
+  display:flex;align-items:center;gap:10px;
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:11px 12px;margin-bottom:8px;
+}
+.biz-row .stamp{
+  width:34px;height:34px;border-radius:9px;flex:none;
+  display:flex;align-items:center;justify-content:center;font-size:16px;
+  background:rgba(63,185,80,.12);border:1px solid rgba(63,185,80,.4);
+}
+.biz-row .info{flex:1;min-width:0}
+.biz-row .nm{font-size:13px;font-weight:700}
+.biz-row .meta{font-size:11px;color:var(--dim)}
+.biz-row .price{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--green);white-space:nowrap}
+
+/* ask email */
+.ask{
+  background:var(--card);border:1px solid rgba(88,166,255,.35);border-radius:12px;padding:14px;
+}
+.ask p{font-size:12px;color:var(--dim);line-height:1.6;margin-bottom:10px}
+.ask .email{
+  background:#0e1320;border:1px solid var(--line);border-radius:9px;
+  padding:11px;font-size:12px;line-height:1.6;color:var(--txt);margin-bottom:10px;
+}
+.ask .email b{color:var(--blue)}
+.ask-btn{
+  width:100%;background:var(--blue);border:none;color:#06121f;font-weight:800;
+  border-radius:9px;padding:11px;font-size:13px;cursor:pointer;
+}
+.ask-btn.sent{background:var(--green);color:#04150a}
+
+/* compare cart */
+.cmp{width:100%;border-collapse:collapse;font-size:12px}
+.cmp th{
+  font-family:var(--mono);font-size:10px;color:var(--dim);text-align:left;
+  padding:6px 8px;border-bottom:1px solid var(--line);font-weight:500;
+}
+.cmp td{padding:8px;border-bottom:1px solid var(--line)}
+.cmp .yes{color:var(--green)} .cmp .no{color:var(--coral)}
+.cmp .cheaper{color:var(--green);font-weight:700}
+.cmp-note{font-size:11.5px;color:var(--dim);margin-top:8px;line-height:1.5}
+
+/* ledger */
+.ledger-row{display:flex;justify-content:space-between;font-size:12.5px;padding:7px 2px;border-bottom:1px solid var(--line)}
+.ledger-row .v{font-family:var(--mono)}
+.g{color:var(--green)} .r{color:var(--coral)} .a{color:var(--amber)}
+
+.footer-note{
+  text-align:center;font-size:11px;color:var(--dim);line-height:1.5;
+}
+.toast{
+  position:absolute;left:50%;bottom:84px;transform:translateX(-50%) translateY(20px);
+  background:var(--green);color:#04150a;font-size:12px;font-weight:700;
+  padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;
+  transition:all .3s;z-index:20;white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="brand">Wall<em>Sticker</em> 🏷️
+    <small>Peel the price off the wall — prototype</small>
+  </div>
+
+  <div class="phone">
+    <div class="screen" id="screen">
+      <div class="ws-badge" id="badge" onclick="openPanel()">🏷️ PRICE GATED</div>
+
+      <!-- the gated business page -->
+      <div class="biz">
+        <div class="biz-hero">
+          <div>
+            <div class="biz-name">Guerrero &amp; Sons Roofing</div>
+            <div class="biz-sub">⭐ 4.6 (312 reviews) · Tampa, FL · Licensed #CCC1336</div>
+          </div>
+        </div>
+        <div class="biz-body">
+          <div class="gate-box">
+            <h3>💰 Get Your FREE Quote!</h3>
+            <p>Fill out the form below and one of our pricing specialists will call you within 24 hours to schedule a free estimate.</p>
+            <input placeholder="Full name" />
+            <input placeholder="Phone number" />
+            <input placeholder="Email address" />
+            <button class="gate-btn">SEND MY REQUEST →</button>
+          </div>
+          <div class="biz-reviews">
+            "Great work, showed up on time."<br>
+            "Professional crew, fair price."<br>
+            "Called 3 times, no one picked up."
+          </div>
+        </div>
+      </div>
+
+      <!-- WallSticker panel -->
+      <div class="panel" id="panel">
+        <div class="panel-head">
+          <div class="t">Wall<span>Sticker</span> · guerreroroofs.example</div>
+          <button class="close-x" onclick="closePanel()">✕</button>
+        </div>
+        <div class="panel-body">
+
+          <div class="verdict">
+            <b>🏷️ PRICE GATED.</b> No public pricing. This page asks for your phone number before it will say a dollar figure. You don't have to play that game.
+          </div>
+
+          <div class="sec-label">What people actually paid</div>
+          <div class="crowd">
+            <div class="range">$14,800 – $21,500</div>
+            <div class="median">Receipt-verified median: <b>$17,240</b> · tile shingle, ~2,000 sqft, single story</div>
+            <div class="bar"><i></i></div>
+            <div class="n-tag">n=212 receipts · Tampa–St. Pete metro · last 90 days</div>
+          </div>
+
+          <div class="sec-label">Transparent nearby 🟢</div>
+          <div class="biz-row">
+            <div class="stamp">🟢</div>
+            <div class="info">
+              <div class="nm">Bayshore Roofing Co.</div>
+              <div class="meta">⭐ 4.8 · posts full price sheet · answers in &lt;2h</div>
+            </div>
+            <div class="price">$16.9k avg</div>
+          </div>
+          <div class="biz-row">
+            <div class="stamp">🟢</div>
+            <div class="info">
+              <div class="nm">Olds Florida Roofing</div>
+              <div class="meta">⭐ 4.5 · "from" pricing published · 6h avg reply</div>
+            </div>
+            <div class="price">$15.4k from</div>
+          </div>
+          <div class="biz-row">
+            <div class="stamp">🟡</div>
+            <div class="info">
+              <div class="nm">HTD Roofing</div>
+              <div class="meta">⭐ 4.3 · package pricing, scope unclear</div>
+            </div>
+            <div class="price">$18.2k avg</div>
+          </div>
+
+          <div class="sec-label">Force a number — The Ask Email</div>
+          <div class="ask">
+            <p>One blunt-but-polite email. No phone tree, no discovery call:</p>
+            <div class="email">
+              Hi Guerrero &amp; Sons,<br><br>
+              I'm getting roof replacement quotes for a <b>~2,000 sqft single-story home (tile shingle)</b> and comparing <b>3 vendors this week</b>. Before we schedule anything — could you reply with your typical <b>all-in price range</b> for that scope?<br><br>
+              A dollar figure by email is all I need to shortlist. Thanks!
+            </div>
+            <button class="ask-btn" id="askBtn" onclick="sendAsk()">✉️ Send Ask Email (free — 3/mo)</button>
+          </div>
+
+          <div class="sec-label">Compare cart — normalize 3 quotes</div>
+          <table class="cmp">
+            <tr><th></th><th>Guerrero*</th><th>Bayshore</th><th>Olds</th></tr>
+            <tr><td>Total</td><td>$19,400</td><td class="cheaper">$16,900</td><td>$18,100</td></tr>
+            <tr><td>Haul-away</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">✗ +$600</td></tr>
+            <tr><td>Warranty</td><td>5 yr</td><td>10 yr</td><td>5 yr</td></tr>
+            <tr><td>Lead time</td><td>2 wk</td><td>6 wk</td><td>3 wk</td></tr>
+          </table>
+          <div class="cmp-note">*after one Ask Email reply. Bayshore is $2.5k cheaper <b>and</b> includes haul-away + 10-yr warranty — the "cheap" gate quote wasn't.</div>
+
+          <div class="sec-label">Transparency ledger — Guerrero &amp; Sons</div>
+          <div class="ledger-row"><span>Publishes pricing</span><span class="v r">NO</span></div>
+          <div class="ledger-row"><span>Ask Email replied with number</span><span class="v r">31% of users</span></div>
+          <div class="ledger-row"><span>Median hours-to-price</span><span class="v a">72h</span></div>
+          <div class="ledger-row"><span>Quote-vs-receipt delta</span><span class="v r">+21% above crowd median</span></div>
+          <div class="ledger-row"><span>Category rank (Tampa roofing)</span><span class="v r">141 / 163</span></div>
+
+        </div>
+        <div class="toast" id="toast">✓ Ask Email sent — we'll watch for their reply</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    Tap the <b style="color:var(--amber)">🏷️ PRICE GATED</b> badge.<br>
+    Fake data · prototype only · WallSticker idea run 2026-12-23
+  </div>
+</div>
+
+<script>
+const panel=document.getElementById('panel');
+function openPanel(){panel.classList.add('open')}
+function closePanel(){panel.classList.remove('open')}
+function sendAsk(){
+  const b=document.getElementById('askBtn');
+  b.classList.add('sent');b.textContent='✓ Sent — watch your inbox';b.disabled=true;
+  const t=document.getElementById('toast');t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2600);
+}
+</script>
+</body>
+</html>
