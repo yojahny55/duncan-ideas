@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AidRail 🚆 — Financial-Aid Season Copilot (Prototype)</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap');
+:root{
+  --bg:#0B1020;
+  --panel:#141B2C;
+  --panel-2:#1C2438;
+  --line:rgba(255,255,255,.09);
+  --txt:#EDF1F7;
+  --dim:rgba(237,241,247,.55);
+  --green:#3FB950;
+  --amber:#FFB454;
+  --red:#E5484D;
+  --cyan:#58A6FF;
+  --cream:#F4EEE2;
+  --mono:'JetBrains Mono','SF Mono',Menlo,monospace;
+  --sans:'Inter',-apple-system,'Segoe UI',Roboto,sans-serif;
+  --serif:'Fraunces',Georgia,serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  background:var(--bg);
+  background-image:radial-gradient(900px 500px at 50% -10%,rgba(88,166,255,.08),transparent 60%);
+  font-family:var(--sans);color:var(--txt);
+  display:flex;align-items:center;justify-content:center;
+  min-height:100vh;padding:20px 12px;
+}
+.stage{width:100%;max-width:400px;display:flex;flex-direction:column;gap:14px}
+.brand{text-align:center;font-size:20px;font-weight:800;letter-spacing:.4px;font-family:var(--serif)}
+.brand em{color:var(--cyan);font-style:normal}
+.brand small{display:block;font-size:11px;font-weight:500;color:var(--dim);margin-top:2px;font-family:var(--sans)}
+
+.phone{
+  background:var(--panel);border:1px solid var(--line);border-radius:28px;
+  overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.5);
+}
+.screen{height:640px;position:relative;overflow:hidden}
+.view{
+  position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;
+  padding:14px 14px 74px;display:none;
+}
+.view::-webkit-scrollbar{display:none}
+.view.on{display:block}
+
+/* bottom nav — the four verbs */
+.nav{
+  position:absolute;left:0;right:0;bottom:0;z-index:30;
+  background:rgba(11,16,32,.96);border-top:1px solid var(--line);
+  display:flex;backdrop-filter:blur(6px);
+}
+.nav button{
+  flex:1;background:none;border:none;color:var(--dim);
+  font-family:var(--sans);font-size:10.5px;font-weight:700;
+  padding:10px 2px 12px;cursor:pointer;line-height:1.3;
+}
+.nav button .ic{display:block;font-size:16px;margin-bottom:2px}
+.nav button.on{color:var(--cyan)}
+
+h2.h{font-family:var(--serif);font-size:19px;margin-bottom:2px}
+.sub{font-size:11.5px;color:var(--dim);margin-bottom:12px;line-height:1.5}
+.sec-label{
+  font-family:var(--mono);font-size:10px;letter-spacing:1.4px;
+  color:var(--dim);text-transform:uppercase;margin:16px 0 8px;
+}
+
+/* ticker */
+.ticker{
+  border:1px solid rgba(255,180,84,.4);background:rgba(255,180,84,.07);
+  border-radius:10px;padding:9px 12px;font-size:11.5px;line-height:1.5;
+  margin-bottom:12px;overflow:hidden;white-space:nowrap;position:relative;
+}
+.ticker b{color:var(--amber)}
+.ticker span{display:inline-block;animation:slide 18s linear infinite}
+@keyframes slide{0%{transform:translateX(30%)}100%{transform:translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){.ticker span{animation:none}}
+
+/* THE BOARD */
+.college{
+  background:var(--panel-2);border:1px solid var(--line);border-radius:14px;
+  padding:12px;margin-bottom:10px;
+}
+.college .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px}
+.college .nm{font-weight:800;font-size:13.5px}
+.college .state{font-family:var(--mono);font-size:10px;color:var(--dim)}
+.lights{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.light{
+  text-align:center;font-size:8.5px;color:var(--dim);line-height:1.25;
+}
+.light i{
+  display:block;width:100%;height:22px;border-radius:6px;margin-bottom:3px;
+  border:1px solid var(--line);
+}
+.light.done i{background:rgba(63,185,80,.22);border-color:rgba(63,185,80,.6);box-shadow:0 0 8px rgba(63,185,80,.25)}
+.light.hold i{background:rgba(255,180,84,.18);border-color:rgba(255,180,84,.6);animation:hold 2.2s ease-in-out infinite}
+.light.miss i{background:rgba(229,72,77,.18);border-color:rgba(229,72,77,.6)}
+.light.idle i{background:rgba(255,255,255,.04)}
+.light.done{color:var(--green)}.light.hold{color:var(--amber)}.light.miss{color:var(--red)}
+@keyframes hold{0%,100%{box-shadow:0 0 0 0 rgba(255,180,84,.3)}50%{box-shadow:0 0 8px 2px rgba(255,180,84,.35)}}
+@media (prefers-reduced-motion:reduce){.light.hold i{animation:none}}
+.flag{
+  margin-top:9px;font-size:11px;color:var(--dim);line-height:1.45;
+  border-left:2px solid var(--line);padding-left:8px;
+}
+.flag b{color:var(--amber)}
+.flag.r b{color:var(--red)} .flag.g b{color:var(--green)}
+
+/* extension cards */
+.ext{
+  background:var(--panel-2);border:1px solid var(--line);border-radius:12px;
+  padding:12px;margin-bottom:8px;display:flex;gap:10px;align-items:center;
+}
+.ext .stamp{
+  transform:rotate(-4deg);border:2px solid var(--amber);color:var(--amber);
+  font-family:var(--mono);font-size:9.5px;font-weight:700;border-radius:6px;
+  padding:4px 6px;flex:none;text-align:center;line-height:1.3;
+}
+.ext .stamp.no{border-color:var(--red);color:var(--red)}
+.ext .info{flex:1;min-width:0}
+.ext .nm{font-size:13px;font-weight:700}
+.ext .meta{font-size:11px;color:var(--dim);margin-top:2px;line-height:1.4}
+.ext .meta .mono{font-family:var(--mono)}
+.ext .n{font-family:var(--mono);font-size:10px;color:var(--cyan);white-space:nowrap}
+
+/* verification card */
+.vcard{
+  background:var(--cream);color:#1b1f27;border-radius:14px;padding:16px;
+  font-family:var(--serif);margin-bottom:12px;
+}
+.vcard .from{font-family:var(--mono);font-size:10px;letter-spacing:1px;color:#6b7280;text-transform:uppercase}
+.vcard h3{font-size:16px;margin:4px 0 8px}
+.vcard p{font-size:12.5px;line-height:1.6;color:#374151}
+.vcard .due{
+  font-family:var(--mono);font-size:26px;font-weight:700;color:var(--red);margin:10px 0 2px;
+}
+.vcard .duel{font-family:var(--sans);font-size:10.5px;color:#6b7280}
+.check{
+  background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:4px 12px;
+}
+.check-row{
+  display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);
+  font-size:12.5px;cursor:pointer;
+}
+.check-row:last-child{border-bottom:none}
+.check-row .bx{
+  width:20px;height:20px;border-radius:6px;border:1.5px solid var(--dim);flex:none;
+  display:flex;align-items:center;justify-content:center;font-size:12px;color:transparent;
+}
+.check-row.ok .bx{background:var(--green);border-color:var(--green);color:#04150a}
+.check-row.ok span.t{color:var(--dim);text-decoration:line-through}
+.check-row small{display:block;font-size:10.5px;color:var(--dim)}
+
+/* IDOC ledger */
+.ledger{width:100%;border-collapse:collapse;font-size:11.5px}
+.ledger th{
+  font-family:var(--mono);font-size:9.5px;color:var(--dim);text-align:left;
+  padding:6px 6px;border-bottom:1px solid var(--line);font-weight:500;
+}
+.ledger td{padding:9px 6px;border-bottom:1px solid var(--line)}
+.rcvd{
+  display:inline-block;font-family:var(--mono);font-size:9px;font-weight:700;
+  border:1.5px solid var(--green);color:var(--green);border-radius:5px;
+  padding:2px 5px;transform:rotate(-3deg);
+}
+.pend{
+  display:inline-block;font-family:var(--mono);font-size:9px;font-weight:700;
+  border:1.5px dashed var(--amber);color:var(--amber);border-radius:5px;padding:2px 5px;
+}
+.draft{
+  background:var(--panel-2);border:1px solid rgba(88,166,255,.35);border-radius:12px;padding:13px;margin-top:10px;
+}
+.draft p{font-size:11.5px;color:var(--dim);line-height:1.6;margin-bottom:9px}
+.draft .email{
+  background:#0e1320;border:1px solid var(--line);border-radius:9px;
+  padding:10px;font-size:11.5px;line-height:1.6;color:var(--txt);margin-bottom:9px;
+}
+.draft .email b{color:var(--cyan)}
+.draft button{
+  width:100%;background:var(--cyan);border:none;color:#06121f;font-weight:800;
+  border-radius:9px;padding:11px;font-size:12.5px;cursor:pointer;
+}
+.draft button.sent{background:var(--green);color:#04150a}
+
+/* never-do */
+.never{border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.never div{
+  background:linear-gradient(45deg,var(--panel-2) 25%,#161e31 25%,#161e31 50%,var(--panel-2) 50%,var(--panel-2) 75%,#161e31 75%);
+  background-size:14px 14px;
+  padding:10px 12px;font-size:11.5px;color:var(--dim);border-bottom:1px solid var(--line);
+}
+.never div:last-child{border-bottom:none}
+.never b{color:var(--txt)}
+
+/* receipt */
+.receipt{
+  background:var(--cream);color:#1b1f27;margin:6px auto 0;max-width:300px;
+  padding:18px 16px 26px;font-family:var(--mono);font-size:11.5px;position:relative;
+  filter:drop-shadow(0 10px 24px rgba(0,0,0,.45));
+}
+.receipt::before,.receipt::after{
+  content:"";position:absolute;left:0;right:0;height:8px;
+  background:linear-gradient(-45deg,transparent 5px,var(--cream) 5px),
+             linear-gradient(45deg,transparent 5px,var(--cream) 5px);
+  background-size:10px 10px;background-position:left top;background-repeat:repeat-x;
+}
+.receipt::before{top:-7px;transform:rotate(180deg)}
+.receipt::after{bottom:-7px}
+.receipt h3{font-family:var(--serif);text-align:center;font-size:15px;letter-spacing:2px}
+.receipt .c{text-align:center;color:#6b7280;font-size:10px;margin-bottom:10px}
+.receipt .row{display:flex;justify-content:space-between;padding:4px 0}
+.receipt .row b{color:#111}
+.receipt hr{border:none;border-top:1px dashed #9ca3af;margin:8px 0}
+.receipt .stamp{
+  margin:14px auto 0;width:max-content;transform:rotate(-8deg);
+  border:3px solid var(--green);color:var(--green);font-weight:700;
+  font-size:15px;letter-spacing:3px;border-radius:8px;padding:5px 12px;opacity:.9;
+}
+.share-btn{
+  width:100%;margin-top:14px;background:var(--panel-2);border:1px solid var(--line);
+  color:var(--txt);border-radius:10px;padding:12px;font-size:12.5px;font-weight:700;cursor:pointer;
+}
+
+.toast{
+  position:absolute;left:50%;bottom:70px;transform:translateX(-50%) translateY(20px);
+  background:var(--green);color:#04150a;font-size:12px;font-weight:700;
+  padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;
+  transition:all .3s;z-index:40;white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.footer-note{text-align:center;font-size:11px;color:var(--dim);line-height:1.5}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="brand">Aid<em>Rail</em> 🚆
+    <small>Submitted is not received — prototype</small>
+  </div>
+
+  <div class="phone">
+    <div class="screen">
+
+      <!-- ============ THE BOARD ============ -->
+      <div class="view on" id="v-board">
+        <h2 class="h">Your board</h2>
+        <div class="sub">8 colleges · season 2026–27 · CSS Profile reopens <b style="color:var(--amber)">JAN 15, 2027</b> (fees waived)</div>
+
+        <div class="ticker"><span><b>⚠ EXTENSION TICKER</b> &nbsp; Yale: CSS leniency promised <b>JAN 8</b> · Emory: <b>NO extension</b> — page still lists DEC 2 · Northwestern: holistic review of late files · UNC: aid office confirming by DEC 27 &nbsp;·&nbsp;</span></div>
+
+        <div class="sec-label">Stage lights · FAFSA → SAI → CSS → IDOC → VERIF → AWARD</div>
+
+        <div class="college">
+          <div class="top"><span class="nm">Yale University</span><span class="state">EA · CSS due JAN 15*</span></div>
+          <div class="lights">
+            <div class="light done"><i></i>FAFSA</div>
+            <div class="light done"><i></i>SAI</div>
+            <div class="light hold"><i></i>CSS</div>
+            <div class="light hold"><i></i>IDOC</div>
+            <div class="light idle"><i></i>VERIF</div>
+            <div class="light idle"><i></i>AWARD</div>
+          </div>
+          <div class="flag">CSS Profile went dark <b>NOV 29</b> with your draft <b>unsubmitted</b>. Under the College Board rule you'll need a <b>new application</b> after the JAN 15 relaunch. Aid office email DEC 3: leniency promised — n=412 tracked.</div>
+        </div>
+
+        <div class="college">
+          <div class="top"><span class="nm">UNC Chapel Hill</span><span class="state">RD · CSS due JAN 5*</span></div>
+          <div class="lights">
+            <div class="light done"><i></i>FAFSA</div>
+            <div class="light hold"><i></i>SAI</div>
+            <div class="light miss"><i></i>CSS</div>
+            <div class="light hold"><i></i>IDOC</div>
+            <div class="light miss"><i></i>VERIF</div>
+            <div class="light idle"><i></i>AWARD</div>
+          </div>
+          <div class="flag r"><b>VERIFICATION REQUEST</b> sitting in their portal since DEC 12 — <b>7 days old</b>. Missed verification cancels aid silently. <b>Chase it now.</b></div>
+        </div>
+
+        <div class="college">
+          <div class="top"><span class="nm">Georgia Tech</span><span class="state">EA · CSS due JAN 4</span></div>
+          <div class="lights">
+            <div class="light done"><i></i>FAFSA</div>
+            <div class="light done"><i></i>SAI</div>
+            <div class="light done"><i></i>CSS</div>
+            <div class="light done"><i></i>IDOC</div>
+            <div class="light done"><i></i>VERIF</div>
+            <div class="light idle"><i></i>AWARD</div>
+          </div>
+          <div class="flag g">File clean. CSS was submitted <b>NOV 18</b> — inside the restore window, viewable <b>JAN 4</b>. Nothing to chase.</div>
+        </div>
+
+        <div class="college">
+          <div class="top"><span class="nm">Emory University</span><span class="state">ED2 · CSS due DEC 1</span></div>
+          <div class="lights">
+            <div class="light done"><i></i>FAFSA</div>
+            <div class="light hold"><i></i>SAI</div>
+            <div class="light miss"><i></i>CSS</div>
+            <div class="light idle"><i></i>IDOC</div>
+            <div class="light idle"><i></i>VERIF</div>
+            <div class="light idle"><i></i>AWARD</div>
+          </div>
+          <div class="flag r"><b>NO EXTENSION.</b> Emory's page still listed DEC 2 when it passed. FAFSA status: <b>submitted, fraud-review reprocessing</b> — FSA says resolved by DEC 31; nobody will tell you if it isn't. Chase both.</div>
+        </div>
+
+        <div class="sec-label">Never-do list</div>
+        <div class="never">
+          <div><b>Never</b> assume submitted = received.</div>
+          <div><b>Never</b> ignore a verification request — aid cancels silently.</div>
+          <div><b>Never</b> let IDOC tax docs sit unconfirmed.</div>
+          <div><b>Never</b> pay anyone to file the FAFSA. It's free.</div>
+        </div>
+      </div>
+
+      <!-- ============ EXTENSION TICKER ============ -->
+      <div class="view" id="v-chase">
+        <h2 class="h">Extension radar</h2>
+        <div class="sub">"The" CSS deadline doesn't exist — every college sets its own. This is the answer.</div>
+
+        <div class="ext">
+          <div class="stamp">EXTENDED<br>JAN 15</div>
+          <div class="info">
+            <div class="nm">Yale University</div>
+            <div class="meta">CSS Profile leniency promised via aid-office email. <span class="mono">src: aid.yale.edu · Dec 3</span></div>
+          </div>
+          <div class="n">n=412</div>
+        </div>
+        <div class="ext">
+          <div class="stamp">EXTENDED<br>JAN 5</div>
+          <div class="info">
+            <div class="nm">UNC Chapel Hill</div>
+            <div class="meta">Aid office confirming per-college decisions by Dec 27. <span class="mono">src: findmyorbit tracker · Dec 21</span></div>
+          </div>
+          <div class="n">n=287</div>
+        </div>
+        <div class="ext">
+          <div class="stamp">LENIENT</div>
+          <div class="info">
+            <div class="nm">Northwestern</div>
+            <div class="meta">Holistic review of files affected by outage. <span class="mono">src: aid.northwestern.edu · Nov 30</span></div>
+          </div>
+          <div class="n">n=198</div>
+        </div>
+        <div class="ext">
+          <div class="stamp no">NO EXT.<br>DEC 2</div>
+          <div class="info">
+            <div class="nm">Emory University</div>
+            <div class="meta">Deadline passed as listed. Call aid office: <span class="mono">404-727-6135</span></div>
+          </div>
+          <div class="n">n=143</div>
+        </div>
+
+        <div class="sec-label">Deadline moves are the product</div>
+        <div class="draft">
+          <p>No blanket extension exists (IBTimes, Dec 2). Every family crawls hundreds of aid pages. AidRail watches the top-300 college aid pages weekly + crowd reports, and pushes <b style="color:var(--txt)">the moment a college on YOUR list moves</b>.</p>
+          <button onclick="watch(this)">👁 Watch 8 more colleges — free</button>
+        </div>
+      </div>
+
+      <!-- ============ VERIFICATION ============ -->
+      <div class="view" id="v-decode">
+        <h2 class="h">Verification decoder</h2>
+        <div class="sub">The #1 silent aid-canceller, turned into a checklist in 60 seconds. Forward the letter to <b style="color:var(--cyan)">board@aidrail.app</b>.</div>
+
+        <div class="vcard">
+          <div class="from">UNC CHAPEL HILL · FINANCIAL AID</div>
+          <h3>Verification of Non-Filing/Information Requirements</h3>
+          <p>Our records indicate additional documentation is required before we can finalize your 2026–27 aid package. Please submit the following items <b>within 14 calendar days</b> of the date of this letter…</p>
+          <div class="due">JAN 5, 2027</div>
+          <div class="duel">hard due date · 12 days from today · aid may cancel automatically after this</div>
+        </div>
+
+        <div class="sec-label">What they're asking for</div>
+        <div class="check">
+          <div class="check-row ok" onclick="tog(this)"><div class="bx">✓</div><span class="t">2025 Tax Return Transcript<small>IRS DRT — free at irs.gov, 11 days to get</small></span></div>
+          <div class="check-row" onclick="tog(this)"><div class="bx">✓</div><span>Verification Worksheet (V4 form)<small>college's own form — signature required</small></span></div>
+          <div class="check-row" onclick="tog(this)"><div class="bx">✓</div><span>Untaxed Income Statement<small>if you filed differently from the worksheet</small></span></div>
+          <div class="check-row" onclick="tog(this)"><div class="bx">✓</div><span>W-2 from employer<small>all 4 boxes legible — one photo, no scan needed</small></span></div>
+        </div>
+      </div>
+
+      <!-- ============ IDOC LEDGER ============ -->
+      <div class="view" id="v-compare">
+        <h2 class="h">IDOC ledger</h2>
+        <div class="sub">Which tax documents went to which colleges, when, and — the question the hack made real — <b>received?</b> Metadata only. AidRail stores zero tax documents, zero credentials.</div>
+
+        <table class="ledger">
+          <tr><th>Document</th><th>College</th><th>Sent</th><th>Status</th></tr>
+          <tr><td>2025 Tax Return</td><td>Yale</td><td class="mono" style="font-family:var(--mono)">NOV 21</td><td><span class="pend">UNCONFIRMED</span></td></tr>
+          <tr><td>2025 Tax Return</td><td>Georgia Tech</td><td class="mono" style="font-family:var(--mono)">NOV 18</td><td><span class="rcvd">RECEIVED</span></td></tr>
+          <tr><td>2025 W-2</td><td>UNC</td><td class="mono" style="font-family:var(--mono)">NOV 21</td><td><span class="pend">UNCONFIRMED</span></td></tr>
+          <tr><td>2025 Tax Return</td><td>Emory</td><td class="mono" style="font-family:var(--mono)">—</td><td><span class="pend">NOT SENT</span></td></tr>
+          <tr><td>2025 Tax Return</td><td>Wake Forest</td><td class="mono" style="font-family:var(--mono)">NOV 15</td><td><span class="rcvd">RECEIVED</span></td></tr>
+        </table>
+
+        <div class="sec-label">The follow-up draft</div>
+        <div class="draft">
+          <p>Unconfirmed = a document that may be sitting unread. One blunt-but-polite email per college:</p>
+          <div class="email">
+            Hi Yale Financial Aid,<br><br>
+            I submitted my <b>2025 tax return</b> via IDOC on <b>Nov 21, 2026</b> (IDOC ref #TX-88214). Given the College Board outage, could you please <b>confirm receipt</b> so I can close out my file?<br><br>
+            Thank you!
+          </div>
+          <button onclick="send(this)">✉️ Send to Yale — 2 unconfirmed docs</button>
+        </div>
+
+        <div class="sec-label">Award normalizer — real 4-year cost</div>
+        <table class="ledger">
+          <tr><th>College</th><th>Free money</th><th>Loans</th><th>Real cost/yr</th></tr>
+          <tr><td>Wake Forest</td><td>$38,500</td><td>$2,000</td><td style="color:var(--green);font-weight:700">$21,300</td></tr>
+          <tr><td>Georgia Tech</td><td>$24,000</td><td>$5,500</td><td>$27,850</td></tr>
+          <tr><td>Yale*</td><td colspan="2" style="color:var(--amber)">file incomplete — cost TBD</td><td><span class="pend">BLOCKED</span></td></tr>
+        </table>
+        <div style="font-size:11px;color:var(--dim);margin-top:8px;line-height:1.5">*The normalizer won't pretend: "cheap" accounts for "your file isn't finished here."</div>
+      </div>
+
+      <!-- ============ RECEIPT ============ -->
+      <div class="view" id="v-receipt">
+        <h2 class="h">File complete</h2>
+        <div class="sub">The thermal receipt — every stage lit, every document confirmed. The only confetti this app fires.</div>
+
+        <div class="receipt">
+          <h3>FILE COMPLETE</h3>
+          <div class="c">AIDRAIL · SEASON 2026–27 · CHAVEZ FAMILY</div>
+          <hr>
+          <div class="row"><span>colleges</span><b>8</b></div>
+          <div class="row"><span>documents sent</span><b>41</b></div>
+          <div class="row"><span>received (confirmed)</span><b>41 / 41</b></div>
+          <div class="row"><span>verification requests</span><b>3</b></div>
+          <div class="row"><span>verification missed</span><b>0</b></div>
+          <div class="row"><span>deadline moves caught</span><b>5</b></div>
+          <div class="row"><span>deposit deadline</span><b>MAY 1, 2027</b></div>
+          <hr>
+          <div class="row"><span>free money total</span><b>$127,400</b></div>
+          <div class="row"><span>vs. sticker price</span><b>$312,000 saved</b></div>
+          <hr>
+          <div class="row"><span>printed</span><span>DEC 24, 2026 · 20:19</span></div>
+          <div class="row"><span>ref</span><span>AR-2027-04417</span></div>
+          <div class="stamp">SEASON CLEAN</div>
+        </div>
+
+        <button class="share-btn" onclick="share()">📤 Share the season card</button>
+      </div>
+
+      <div class="toast" id="toast">✓ Sent — we'll watch for their reply</div>
+
+      <div class="nav">
+        <button class="on" id="n-board" onclick="go('board')"><span class="ic">🚦</span>Check</button>
+        <button id="n-chase" onclick="go('chase')"><span class="ic">📡</span>Chase</button>
+        <button id="n-decode" onclick="go('decode')"><span class="ic">🔍</span>Decode</button>
+        <button id="n-compare" onclick="go('compare')"><span class="ic">⚖️</span>Compare</button>
+        <button id="n-receipt" onclick="go('receipt')"><span class="ic">🧾</span>Receipt</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    Fake data · prototype only · AidRail idea run 2026-12-24<br>
+    "Submitted is not received."
+  </div>
+</div>
+
+<script>
+function go(v){
+  document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));
+  document.getElementById('v-'+v).classList.add('on');
+  document.getElementById('v-'+v).scrollTop=0;
+  document.querySelectorAll('.nav button').forEach(e=>e.classList.remove('on'));
+  document.getElementById('n-'+v).classList.add('on');
+}
+function tog(row){row.classList.toggle('ok')}
+function toast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600);
+}
+function send(b){b.classList.add('sent');b.textContent='✓ Sent — watch for their reply';b.disabled=true;toast('✓ Follow-up sent to Yale aid office')}
+function watch(b){b.textContent='👁 Watching 8 more colleges — alerts on';b.style.background='var(--green)';b.style.color='#04150a';toast('✓ Radar armed — push on every move')}
+function share(){toast('✓ Season card saved — 8 colleges · 41 docs · 0 missed')}
+</script>
+</body>
+</html>
