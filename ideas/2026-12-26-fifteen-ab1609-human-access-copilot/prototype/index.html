@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fifteen ⏱️ — Your 15-Minute Human-Access Copilot (Prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0C0A08;
+  --panel:#151210;
+  --panel-2:#1E1A16;
+  --brass:#C9A227;
+  --brass-dim:rgba(201,162,39,.35);
+  --cream:#F2ECDD;
+  --txt:#F2ECDD;
+  --txt-dim:rgba(242,236,221,.62);
+  --red:#E5484D;
+  --green:#3FB950;
+  --blue:#58A6FF;
+  --line:rgba(242,236,221,.12);
+  --mono:'JetBrains Mono',monospace;
+  --serif:'Fraunces',serif;
+  --sans:'Inter',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  background:radial-gradient(1200px 600px at 50% -10%, #1a150e 0%, var(--ink) 55%);
+  color:var(--txt);font-family:var(--sans);min-height:100vh;
+  display:flex;justify-content:center;padding:24px 16px 80px;
+}
+.app{width:100%;max-width:520px}
+header{text-align:center;margin-bottom:22px}
+.logo{font-family:var(--serif);font-size:34px;font-weight:700;letter-spacing:-.5px}
+.logo .clock{color:var(--brass)}
+.tagline{color:var(--txt-dim);font-size:13.5px;margin-top:6px;line-height:1.5}
+.law-chip{
+  display:inline-block;margin-top:12px;font-family:var(--mono);font-size:11px;
+  border:1px solid var(--brass-dim);color:var(--brass);border-radius:999px;padding:5px 12px;
+  background:rgba(201,162,39,.07);
+}
+.card{
+  background:linear-gradient(180deg,var(--panel-2),var(--panel));
+  border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px;
+}
+.card h2{font-family:var(--serif);font-size:17px;font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.card .sub{color:var(--txt-dim);font-size:12.5px;margin-bottom:14px;line-height:1.5}
+label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--txt-dim);margin-bottom:6px}
+select,textarea{
+  width:100%;background:#0A0806;border:1px solid var(--line);border-radius:10px;
+  color:var(--txt);font-family:var(--sans);font-size:14px;padding:11px 12px;outline:none;
+}
+select:focus,textarea:focus{border-color:var(--brass-dim)}
+.score-row{display:flex;gap:10px;margin-top:12px}
+.score-cell{flex:1;background:#0A0806;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.score-cell .n{font-family:var(--mono);font-size:19px;font-weight:700}
+.score-cell .k{font-size:10.5px;color:var(--txt-dim);text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+.good{color:var(--green)}.bad{color:var(--red)}.mid{color:var(--brass)}
+.btn{
+  width:100%;border:none;border-radius:12px;padding:14px;font-family:var(--sans);
+  font-size:15px;font-weight:600;cursor:pointer;transition:transform .08s, filter .15s;
+}
+.btn:active{transform:scale(.985)}
+.btn-brass{background:linear-gradient(180deg,#E0BC3F,var(--brass));color:#171204;box-shadow:0 4px 18px rgba(201,162,39,.25)}
+.btn-brass:hover{filter:brightness(1.06)}
+.btn-ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
+.btn-red{background:linear-gradient(180deg,#F0575C,var(--red));color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.hidden{display:none!important}
+/* invocation */
+#invocation{
+  background:#0A0806;border:1px dashed var(--brass-dim);border-radius:12px;
+  padding:14px;font-size:13.5px;line-height:1.65;color:var(--cream);white-space:pre-wrap;
+  font-family:var(--mono);font-size:12.5px;
+}
+.stamp{font-family:var(--mono);font-size:11px;color:var(--brass);margin-top:10px}
+.btn-row{display:flex;gap:10px;margin-top:12px}
+/* clock */
+.clock-face{text-align:center;padding:8px 0 4px}
+#clock{
+  font-family:var(--mono);font-size:64px;font-weight:700;letter-spacing:2px;line-height:1;
+  color:var(--cream);transition:color .3s;
+}
+#clock.running{color:var(--brass)}
+#clock.violation{color:var(--red);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.55}}
+#clock-label{font-size:12px;color:var(--txt-dim);margin-top:8px;text-transform:uppercase;letter-spacing:.1em}
+#clock-sub{font-size:12.5px;color:var(--txt-dim);margin-top:10px;line-height:1.5;min-height:18px}
+.meter{height:6px;background:#0A0806;border-radius:99px;overflow:hidden;margin-top:14px;border:1px solid var(--line)}
+.meter>div{height:100%;width:0%;background:linear-gradient(90deg,var(--brass),#E0BC3F);transition:width .5s linear}
+.meter>div.hot{background:linear-gradient(90deg,var(--red),#F0575C)}
+/* ladder */
+.ladder{list-style:none}
+.ladder li{
+  display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);
+  font-size:13.5px;align-items:flex-start;
+}
+.ladder li:last-child{border-bottom:none}
+.rung{
+  min-width:26px;height:26px;border-radius:50%;border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-family:var(--mono);
+  font-size:12px;color:var(--txt-dim);background:#0A0806;
+}
+.ladder li.active .rung{border-color:var(--brass);color:var(--brass)}
+.ladder li.done .rung{border-color:var(--green);color:var(--green)}
+.ladder .t{font-weight:600}
+.ladder .d{color:var(--txt-dim);font-size:12px;margin-top:2px;line-height:1.45}
+.ladder li.active .t{color:var(--brass)}
+/* evidence log */
+#log{list-style:none;font-family:var(--mono);font-size:11.5px;max-height:180px;overflow-y:auto}
+#log li{padding:6px 0;border-bottom:1px solid var(--line);color:var(--txt-dim);display:flex;gap:10px}
+#log li .ts{color:var(--brass);min-width:64px}
+#log li.red .msg{color:var(--red)}
+#log li.green .msg{color:var(--green)}
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--panel-2);border:1px solid var(--brass-dim);color:var(--txt);
+  padding:12px 20px;border-radius:12px;font-size:13.5px;opacity:0;transition:all .3s;
+  max-width:90vw;text-align:center;z-index:9;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+footer{text-align:center;color:var(--txt-dim);font-size:11px;margin-top:24px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo"><span class="clock">⏱</span> Fifteen</div>
+    <div class="tagline">California AB 1609 says a human agent within 15 minutes.<br>This app holds them to it — with receipts.</div>
+    <div class="law-chip">RIGHT TO HUMAN CUSTOMER SERVICE ACT · EFF. JAN 1, 2027</div>
+  </header>
+
+  <!-- STEP 1: company -->
+  <div class="card">
+    <h2>🏢 1. Who are you fighting?</h2>
+    <div class="sub">Companies with $500M+ national revenue must comply. Pick yours — the Human Access Score is community-reported.</div>
+    <label>Company</label>
+    <select id="company">
+      <option value="">— select a covered company —</option>
+      <option>Amazon</option>
+      <option>Comcast / Xfinity</option>
+      <option>AT&amp;T</option>
+      <option>Charter (Spectrum)</option>
+      <option>Delta Air Lines</option>
+      <option>Wells Fargo</option>
+      <option>Walmart</option>
+      <option>Netflix</option>
+      <option>Uber</option>
+      <option>Lyft</option>
+      <option>Other ($500M+ revenue)</option>
+    </select>
+    <div class="score-row" id="scoreRow">
+      <div class="score-cell"><div class="n mid" id="scorePct">—</div><div class="k">connected &lt; 15 min</div></div>
+      <div class="score-cell"><div class="n" id="scoreMedian">—</div><div class="k">median connect time</div></div>
+      <div class="score-cell"><div class="n bad" id="scoreGrade">—</div><div class="k">human access grade</div></div>
+    </div>
+  </div>
+
+  <!-- STEP 2: invoke -->
+  <div class="card">
+    <h2>🗣️ 2. Invoke the statute</h2>
+    <div class="sub">One tap generates the legally-precise request. The timestamp below is your evidence — the clock starts the moment you invoke.</div>
+    <div id="invocationBox" class="hidden">
+      <div id="invocation"></div>
+      <div class="stamp" id="invStamp"></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="copyBtn">📋 Copy</button>
+        <button class="btn btn-brass" id="startBtn">⏱ Start the 15:00 clock</button>
+      </div>
+    </div>
+    <button class="btn btn-brass" id="invokeBtn" disabled>⚖️ Generate my invocation</button>
+  </div>
+
+  <!-- STEP 3: clock -->
+  <div class="card hidden" id="clockCard">
+    <h2>⏱ 3. The clock</h2>
+    <div class="clock-face">
+      <div id="clock">15:00</div>
+      <div id="clock-label">good-faith connection window</div>
+      <div class="meter"><div id="meterFill"></div></div>
+      <div id="clock-sub">Paste the invocation into their chat now. We're watching.</div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="connectedBtn">✅ A human answered</button>
+      <button class="btn btn-red hidden" id="violationBtn">🚨 Log violation + generate notice</button>
+    </div>
+  </div>
+
+  <!-- STEP 4: ladder -->
+  <div class="card">
+    <h2>🪜 4. Escalation ladder</h2>
+    <div class="sub">If the bot loops anyway, every rung below is pre-filled from your evidence kit.</div>
+    <ul class="ladder" id="ladder">
+      <li data-step="1"><div class="rung">1</div><div><div class="t">Company escalation</div><div class="d">Executive customer-experience contacts — the $500M+ club has real emails, and now real liability.</div></div></li>
+      <li data-step="2"><div class="rung">2</div><div><div class="t">California AG complaint</div><div class="d">Pre-filled from your invocation log, timestamp, and elapsed minutes.</div></div></li>
+      <li data-step="3"><div class="rung">3</div><div><div class="t">District attorney referral</div><div class="d">AB 1609 authorizes local prosecutors to enforce. Pattern reports get noticed.</div></div></li>
+      <li data-step="4"><div class="rung">4</div><div><div class="t">Small claims</div><div class="d">Damages math pre-calculated: fees paid, hours burned, statute cited.</div></div></li>
+    </ul>
+  </div>
+
+  <!-- evidence log -->
+  <div class="card">
+    <h2>📁 Evidence kit <span style="font-family:var(--mono);font-size:11px;color:var(--txt-dim);font-weight:400" id="logCount">0 events</span></h2>
+    <div class="sub">Tamper-evident, signed, exportable as PDF. In production this survives in a courtroom.</div>
+    <ul id="log"><li><span class="msg" style="color:var(--txt-dim)">No events yet. Invoke the statute to start the record.</span></li></ul>
+    <button class="btn btn-ghost hidden" id="exportBtn" style="margin-top:12px">📄 Export violation record (PDF)</button>
+  </div>
+
+  <footer>Prototype — demo data only. AB 1609 details summarized from public bill analyses;<br>not legal advice. Generated by Duncan ⚔️ 2026-12-26</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const SCORES={
+  "Amazon":{pct:"64%",median:"9:12",grade:"C",cls:"mid"},
+  "Comcast / Xfinity":{pct:"71%",median:"7:48",grade:"B-",cls:"mid"},
+  "AT&T":{pct:"38%",median:"19:05",grade:"D",cls:"bad"},
+  "Charter (Spectrum)":{pct:"29%",median:"24:31",grade:"F",cls:"bad"},
+  "Delta Air Lines":{pct:"23%",median:"31:02",grade:"F",cls:"bad"},
+  "Wells Fargo":{pct:"52%",median:"13:40",grade:"C+",cls:"mid"},
+  "Walmart":{pct:"47%",median:"15:58",grade:"C-",cls:"mid"},
+  "Netflix":{pct:"58%",median:"11:23",grade:"C",cls:"mid"},
+  "Uber":{pct:"41%",median:"17:44",grade:"D+",cls:"bad"},
+  "Lyft":{pct:"36%",median:"20:16",grade:"D",cls:"bad"},
+  "Other ($500M+ revenue)":{pct:"—",median:"—",grade:"?",cls:"mid"}
+};
+let invokeTime=null, clockTimer=null, elapsed=0, violationLogged=false, events=[];
+const TOTAL=15*60;
+
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600);}
+function pad(n){return String(n).padStart(2,'0');}
+function fmt(s){return pad(Math.floor(s/60))+':'+pad(s%60);}
+function nowStamp(){const d=new Date();return d.toLocaleDateString('en-US')+' '+d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+function logEvent(msg,cls){
+  events.push({ts:nowStamp(),msg});
+  const ul=$('#log');
+  if(events.length===1)ul.innerHTML='';
+  const li=document.createElement('li');if(cls)li.className=cls;
+  li.innerHTML='<span class="ts">'+nowStamp().split(' ').pop()+'</span><span class="msg">'+msg+'</span>';
+  ul.prepend(li);
+  $('#logCount').textContent=events.length+' event'+(events.length>1?'s':'');
+  $('#exportBtn').classList.remove('hidden');
+}
+
+// company select
+$('#company').addEventListener('change',e=>{
+  const s=SCORES[e.target.value];
+  if(!s){$('#scorePct').textContent='—';$('#scoreMedian').textContent='—';$('#scoreGrade').textContent='—';return;}
+  $('#scorePct').textContent=s.pct;$('#scorePct').className='n '+s.cls;
+  $('#scoreMedian').textContent=s.median;
+  $('#scoreGrade').textContent=s.grade;$('#scoreGrade').className='n '+s.cls;
+  $('#invokeBtn').disabled=false;
+});
+
+// invoke
+$('#invokeBtn').addEventListener('click',()=>{
+  const co=$('#company').value;
+  const msg='I am requesting a human customer service agent pursuant to California AB 1609 '+
+    '(the Right to Human Customer Service Act), effective January 1, 2027. '+
+    'Please connect me to a human agent within 15 minutes of this request. '+
+    'This request and its timestamp are being recorded.\n\n— [Your name], account [####]';
+  $('#invocation').textContent=msg;
+  invokeTime=new Date();
+  $('#invStamp').textContent='⚖ INVOKED '+nowStamp()+' · against '+co+' · record #FIF-'+Math.random().toString(36).slice(2,8).toUpperCase();
+  $('#invocationBox').classList.remove('hidden');
+  $('#invokeBtn').classList.add('hidden');
+  logEvent('Invocation generated against '+co);
+  document.querySelector('#ladder li[data-step="1"]').classList.add('active');
+  toast('Invocation ready. Paste it into their chat, then start the clock.');
+});
+
+$('#copyBtn').addEventListener('click',()=>{
+  navigator.clipboard&&navigator.clipboard.writeText($('#invocation').textContent);
+  toast('Copied. Go paste it in the chatbot window.');
+});
+
+// clock
+$('#startBtn').addEventListener('click',()=>{
+  $('#clockCard').classList.remove('hidden');
+  logEvent('15:00 clock started — AB 1609 window open');
+  toast('Clock started. At 00:00 the law has had its chance.');
+  $('#startBtn').disabled=true;
+  clockTimer=setInterval(tick,1000);
+  $('#clockCard').scrollIntoView({behavior:'smooth',block:'center'});
+});
+
+function tick(){
+  elapsed++;
+  const left=TOTAL-elapsed;
+  const c=$('#clock');
+  c.classList.add('running');
+  c.textContent=fmt(Math.max(left,0));
+  $('#meterFill').style.width=Math.min(elapsed/TOTAL*100,100)+'%';
+  if(left===300)$('#clock-sub').textContent='5 minutes left. Screenshot that chat window, by the way.';
+  if(left<=0){
+    c.classList.remove('running');c.classList.add('violation');
+    $('#meterFill').classList.add('hot');
+    $('#clock-label').textContent='WINDOW EXPIRED — EVIDENCE MODE';
+    $('#clock-sub').textContent='15:00 elapsed, no human. Every additional minute is now logged as a violation.';
+    $('#violationBtn').classList.remove('hidden');
+    clearInterval(clockTimer);
+    logEvent('15:00 elapsed — AB 1609 connection window expired','red');
+    toast('⏱ 15:00 — the window has expired. Log the violation.');
+  }
+}
+
+$('#violationBtn').addEventListener('click',()=>{
+  if(violationLogged)return;
+  violationLogged=true;
+  const notice='\n⚠ VIOLATION NOTICE\n15:00 has elapsed since my AB 1609 human-agent request '+
+    '('+$('#invStamp').textContent.replace('⚖ INVOKED ','')+') with no human connected. '+
+    'I am recording this violation and escalating to the California Attorney General '+
+    'and my local district attorney, both of whom may enforce AB 1609.';
+  $('#invocation').textContent+='\n\n'+notice;
+  logEvent('Violation notice generated (elapsed '+fmt(elapsed)+')','red');
+  document.querySelector('#ladder li[data-step="1"]').classList.remove('active');
+  document.querySelector('#ladder li[data-step="1"]').classList.add('done');
+  document.querySelector('#ladder li[data-step="2"]').classList.add('active');
+  toast('Violation notice appended. Ladder rung 2 is now yours.');
+});
+
+$('#connectedBtn').addEventListener('click',()=>{
+  clearInterval(clockTimer);
+  $('#clock').classList.remove('running','violation');
+  $('#clock').classList.add('running');
+  $('#clock').style.color='var(--green)';
+  $('#clock-label').textContent='HUMAN CONNECTED';
+  $('#clock-sub').textContent='Connected in '+fmt(elapsed)+' — '+(elapsed<=TOTAL?'inside the statutory window. Case closed. 🎉':'outside the window — log it anyway, the record still counts.') ;
+  logEvent('Human connected at '+fmt(elapsed),'green');
+  document.querySelectorAll('#ladder li').forEach(li=>{li.classList.remove('active');li.classList.add('done');});
+  toast(elapsed<=TOTAL?'✅ Inside 15 minutes. That\'s what the law looks like when it works.':'✅ Connected — but late. The evidence kit remembers.');
+});
+
+$('#exportBtn').addEventListener('click',()=>{
+  toast('📄 Violation record (PDF) would export here — signed event log + invocation + timestamps.');
+});
+</script>
+</body>
+</html>
