@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Peepwatch 🔭 — The App-Behavior Registry (Prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0B111C;
+  --panel:#121A28;
+  --panel-2:#16202F;
+  --line:#1E2A3D;
+  --text:#E8EDF4;
+  --dim:rgba(232,237,244,.58);
+  --cyan:#5AC8DC;
+  --cyan-soft:rgba(90,200,220,.12);
+  --green:#3FB950;
+  --green-soft:rgba(63,185,80,.13);
+  --amber:#FFB454;
+  --amber-soft:rgba(255,180,84,.13);
+  --red:#E5484D;
+  --red-soft:rgba(229,72,77,.12);
+  --mono:'JetBrains Mono',monospace;
+  --serif:'Fraunces',serif;
+  --sans:'Inter',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(900px 460px at 50% -10%, #101A2B 0%, var(--ink) 62%), var(--ink);color:var(--text);font-family:var(--sans);min-height:100vh;display:flex;justify-content:center;padding:24px 16px 96px}
+.app{width:100%;max-width:560px}
+header{text-align:center;margin-bottom:16px}
+.logo{font-family:var(--serif);font-size:34px;font-weight:700;letter-spacing:-.5px}
+.logo .eye{font-size:26px}
+.tagline{color:var(--dim);font-size:13.5px;margin-top:4px}
+.mono{font-family:var(--mono)}
+.sub{color:var(--dim);font-size:12.5px}
+
+/* nav */
+.nav{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:5px;margin-bottom:16px}
+.nav button{flex:1;background:transparent;border:0;color:var(--dim);font-family:var(--sans);font-size:12.5px;font-weight:600;padding:9px 4px;border-radius:8px;cursor:pointer}
+.nav button.on{background:var(--cyan-soft);color:var(--cyan)}
+.view{display:none}
+.view.on{display:block}
+
+/* cards */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h3{font-family:var(--serif);font-size:17px;font-weight:600;margin-bottom:4px}
+.kicker{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);margin-bottom:8px}
+
+/* app picker */
+.approw{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:8px}
+.approw:last-child{border-bottom:0}
+.approw:hover{background:var(--panel-2)}
+.appicon{width:38px;height:38px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.appname{font-size:14px;font-weight:600}
+.appver{font-family:var(--mono);font-size:10.5px;color:var(--dim)}
+.scanbtn{margin-left:auto;background:var(--cyan-soft);color:var(--cyan);border:1px solid rgba(90,200,220,.35);font-family:var(--mono);font-size:10.5px;font-weight:700;padding:6px 10px;border-radius:8px;cursor:pointer;white-space:nowrap}
+
+/* feed */
+.feed{background:#0A0F18;border:1px solid var(--line);border-radius:12px;padding:12px;font-family:var(--mono);font-size:11px;line-height:1.9;max-height:280px;overflow-y:auto;margin-bottom:12px}
+.feed .t{color:var(--dim)}
+.feed .ep{color:var(--cyan)}
+.feed .warn{color:var(--amber)}
+.feed .bad{color:var(--red)}
+.feed .ok{color:var(--green)}
+.progress{height:4px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:10px}
+.progress .fill{height:100%;width:0%;background:var(--cyan);border-radius:99px;transition:width .3s}
+
+/* stamps */
+.stamp{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.06em;padding:4px 9px;border-radius:6px;border:1.5px solid;transform:rotate(-2.5deg);animation:stampin .35s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes stampin{from{opacity:0;transform:rotate(-2.5deg) scale(1.9)}to{opacity:1;transform:rotate(-2.5deg) scale(1)}}
+.stamp.g{color:var(--green);border-color:var(--green);background:var(--green-soft)}
+.stamp.a{color:var(--amber);border-color:var(--amber);background:var(--amber-soft)}
+.stamp.r{color:var(--red);border-color:var(--red);background:var(--red-soft)}
+.stamp.d{color:var(--dim);border-color:var(--dim)}
+
+/* findings */
+.finding{display:flex;gap:10px;align-items:flex-start;padding:11px 2px;border-bottom:1px solid var(--line)}
+.finding:last-child{border-bottom:0}
+.fdot{width:8px;height:8px;border-radius:99px;margin-top:5px;flex-shrink:0}
+.fdot.g{background:var(--green)}.fdot.a{background:var(--amber)}.fdot.r{background:var(--red)}
+.ftext{font-size:13px;line-height:1.5}
+.fmeta{font-family:var(--mono);font-size:10px;color:var(--dim);margin-top:2px}
+
+/* verdict */
+.verdict{display:flex;align-items:center;gap:14px;background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.vscore{font-family:var(--serif);font-size:34px;font-weight:700}
+.vscore small{font-size:14px;color:var(--dim);font-weight:400}
+
+/* receipt */
+.receipt{background:#F5F1E6;color:#1D2630;border-radius:10px;padding:16px;font-family:var(--mono);font-size:11.5px;line-height:1.8;position:relative;margin-bottom:12px}
+.receipt:after{content:"";position:absolute;bottom:-8px;left:0;right:0;height:8px;background:linear-gradient(-45deg,transparent 5px,#F5F1E6 5px),linear-gradient(45deg,transparent 5px,#F5F1E6 5px);background-size:12px 16px;background-position:left bottom}
+.receipt .rtitle{font-weight:700;font-size:13px;letter-spacing:.04em}
+.receipt .rline{display:flex;justify-content:space-between}
+.receipt .rstamp{display:inline-block;border:2px solid var(--amber);color:#9a6a12;font-weight:700;padding:2px 8px;border-radius:4px;transform:rotate(-3deg);margin-top:6px}
+
+/* registry */
+.regrow{padding:12px 4px;border-bottom:1px solid var(--line)}
+.regrow:last-child{border-bottom:0}
+.regtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.regname{font-size:13.5px;font-weight:600}
+.regmeta{font-family:var(--mono);font-size:10px;color:var(--dim);margin-top:3px}
+.nchip{font-family:var(--mono);font-size:9.5px;color:var(--cyan);background:var(--cyan-soft);padding:2px 7px;border-radius:99px}
+
+/* diff */
+.diffcols{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.diffcol{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:10px;font-family:var(--mono);font-size:10.5px;line-height:1.9}
+.diffcol .ch{font-weight:700;font-size:10px;letter-spacing:.08em;margin-bottom:6px}
+.chip{display:inline-block;padding:1px 6px;border-radius:4px;font-size:9.5px;font-weight:700;margin-right:4px}
+.chip.add{background:var(--amber-soft);color:var(--amber)}
+.chip.rem{background:var(--green-soft);color:var(--green)}
+
+/* buttons */
+.btn{display:block;width:100%;background:var(--cyan);color:#06222A;border:0;font-family:var(--sans);font-size:14px;font-weight:700;padding:13px;border-radius:12px;cursor:pointer;margin-top:4px}
+.btn.ghost{background:transparent;color:var(--cyan);border:1px solid rgba(90,200,220,.4)}
+.hint{text-align:center;color:var(--dim);font-size:11.5px;margin-top:10px}
+footer{text-align:center;color:var(--dim);font-size:11px;margin-top:28px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="logo"><span class="eye">🔭</span> Peepwatch</div>
+  <div class="tagline">Your apps are black boxes. Peepwatch opens them.</div>
+</header>
+
+<div class="nav">
+  <button class="on" data-v="scan" onclick="go('scan')">Scan</button>
+  <button data-v="report" onclick="go('report')">Report</button>
+  <button data-v="registry" onclick="go('registry')">Registry</button>
+  <button data-v="diff" onclick="go('diff')">Update Diff</button>
+</div>
+
+<!-- ============ SCAN ============ -->
+<div class="view on" id="v-scan">
+  <div class="card">
+    <div class="kicker">Choose an app to observe</div>
+    <div class="approw" onclick="startScan('Claude Desktop','20.3155.2')">
+      <div class="appicon">✳️</div>
+      <div><div class="appname">Claude Desktop</div><div class="appver">v20.3155.2 · updated Dec 27</div></div>
+      <button class="scanbtn">SCAN 10 MIN</button>
+    </div>
+    <div class="approw" onclick="startScan('Cursor','1.2.4')">
+      <div class="appicon">▤</div>
+      <div><div class="appname">Cursor</div><div class="appver">v1.2.4 · updated Dec 22</div></div>
+      <button class="scanbtn">SCAN 10 MIN</button>
+    </div>
+    <div class="approw" onclick="startScan('Zoom','6.4.11')">
+      <div class="appicon">🎥</div>
+      <div><div class="appname">Zoom</div><div class="appver">v6.4.11 · updated Dec 15</div></div>
+      <button class="scanbtn">SCAN 10 MIN</button>
+    </div>
+  </div>
+  <div class="card" id="feedCard" style="display:none">
+    <div class="kicker">Live observation feed — <span id="feedApp" class="mono"></span></div>
+    <div class="progress"><div class="fill" id="progFill"></div></div>
+    <div class="feed" id="feed"></div>
+    <div class="sub">Observation stays on this device. Only published app-profiles reach the registry.</div>
+  </div>
+</div>
+
+<!-- ============ REPORT ============ -->
+<div class="view" id="v-report">
+  <div class="verdict">
+    <div class="vscore" id="vScore">—<small>/100</small></div>
+    <div>
+      <div style="font-size:13.5px;font-weight:600;margin-bottom:4px" id="vLabel">Run a Scan to get a verdict</div>
+      <span class="stamp a" id="vStamp" style="display:none">🟡 CHATTY</span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="kicker">Behavior report — <span class="mono" id="repApp">no scan yet</span></div>
+    <div id="findings"><div class="sub">The plain-English summary of everything the app did while you watched. Findings are stamped against its own privacy policy.</div></div>
+  </div>
+  <div class="receipt" id="receiptCard" style="display:none">
+    <div class="rtitle">PEEPWATCH · AUDIT RECEIPT</div>
+    <div class="rline"><span>app</span><span id="rApp">—</span></div>
+    <div class="rline"><span>version</span><span id="rVer">—</span></div>
+    <div class="rline"><span>observed</span><span>12 min</span></div>
+    <div class="rline"><span>endpoints</span><span id="rEp">—</span></div>
+    <div class="rline"><span>files read</span><span id="rFiles">—</span></div>
+    <div class="rline"><span>undisclosed</span><span id="rUnd">—</span></div>
+    <div class="rstamp" id="rStamp">CHATTY</div>
+    <div style="margin-top:8px;color:#6b6353">verified by <span id="rN">342</span> watchers · peepwatch.app</div>
+  </div>
+  <button class="btn ghost" id="pubBtn" style="display:none" onclick="publish()">Publish profile to registry</button>
+</div>
+
+<!-- ============ REGISTRY ============ -->
+<div class="view" id="v-registry">
+  <div class="card">
+    <div class="kicker">The registry — version-pinned app behavior profiles</div>
+    <div class="regrow">
+      <div class="regtop"><span class="regname">✳️ Claude Desktop</span><span class="stamp a">🟡 CHATTY</span></div>
+      <div class="regmeta">89 versions tracked · last profile: v20.3155.2</div>
+      <div style="margin-top:6px"><span class="nchip">n=1,204 audits</span> <span class="nchip">Umber Finch: 153 queries / 136 fields — removed in 20.3156</span></div>
+    </div>
+    <div class="regrow">
+      <div class="regtop"><span class="regname">▤ Cursor</span><span class="stamp g">🟢 DISCLOSED</span></div>
+      <div class="regmeta">41 versions tracked · behavior sheet published by vendor</div>
+      <div style="margin-top:6px"><span class="nchip">n=388 audits</span> <span class="nchip">telemetry endpoints match docs ✓</span></div>
+    </div>
+    <div class="regrow">
+      <div class="regtop"><span class="regname">🎥 Zoom</span><span class="stamp r">🔴 SNOOPY</span></div>
+      <div class="regmeta">63 versions tracked · vendor response pending</div>
+      <div style="margin-top:6px"><span class="nchip">n=2,917 audits</span> <span class="nchip">3 findings unaddressed since Nov</span></div>
+    </div>
+    <div class="regrow">
+      <div class="regtop"><span class="regname">⌘ ChatGPT App</span><span class="stamp d">⚫ UNEXPLAINED</span></div>
+      <div class="regmeta">27 versions tracked · 1 finding awaiting community evidence</div>
+      <div style="margin-top:6px"><span class="nchip">n=156 audits</span> <span class="nchip">v4.1.0 +device-check heuristic — needs replication</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="kicker">Vendor response lane</div>
+    <div class="sub">Companies can claim a profile, attach disclosures, and answer findings publicly. A bought 🟢 is a dead registry — verdicts are never for sale.</div>
+  </div>
+</div>
+
+<!-- ============ DIFF ============ -->
+<div class="view" id="v-diff">
+  <div class="card">
+    <div class="kicker">Update diff alert</div>
+    <h3>Cursor updated overnight</h3>
+    <div class="sub mono">v1.2.4 → v1.3.0 · installed Tue 03:12 · re-observed 10 min</div>
+    <div class="diffcols">
+      <div class="diffcol"><div class="ch" style="color:var(--dim)">v1.2.4 — BASELINE</div>
+        api2.cursor.sh<br>repo4.cursor.sh<br>sentry.io<br>file: ~/Projects<br>file: ~/.config<br><span class="chip rem">−</span>input sampling: none
+      </div>
+      <div class="diffcol"><div class="ch" style="color:var(--amber)">v1.3.0 — NOW</div>
+        api2.cursor.sh<br>repo4.cursor.sh<br>sentry.io<br><span class="chip add">+</span>telemetry.cursor.sh <span class="sub">(new)</span><br>file: ~/Projects<br><span class="chip add">+</span>file: ~/.ssh <span class="chip add">+NEW</span><br><span class="chip add">+</span>input sampling: 5s window
+      </div>
+    </div>
+    <div style="margin-top:12px"><span class="stamp a">🟡 2 UNDISCLOSED CHANGES</span></div>
+    <div class="sub" style="margin-top:10px;line-height:1.6">The changelog mentions "performance improvements." It does not mention <span class="mono">~/.ssh</span> access or input sampling. This is how Umber Finch arrives.</div>
+  </div>
+  <button class="btn" onclick="alert('Demo: in the product this opens the full re-observation and lets you flag, pause auto-updates, or roll back.')">Review & flag</button>
+  <div class="hint">Every watched app update re-runs the diff. Alerts via OneSignal.</div>
+</div>
+
+<footer>Peepwatch — prototype · observation is local-first, verdicts are crowd-verified,<br>and nothing here is for sale. Not affiliated with any vendor named above.</footer>
+</div>
+
+<script>
+const FEEDS={
+ 'Claude Desktop':[
+  ['t','03:12:04'],['ep','→ api.anthropic.com (TLS, disclosed)'],['ok','files: ~/Library/Application Support/Claude (disclosed)'],
+  ['warn','files: ~/Documents — 2,341 reads, NOT in policy'],['ep','→ statsig.anthropic.com (disclosed)'],
+  ['bad','device query: Windows machine ID / security-chip keys'],['bad','device query: antivirus status — NOT in policy'],
+  ['bad','device query: open network ports — NOT in policy'],['warn','input-event sampling: 5s window (counts, not keys)'],
+  ['ep','→ sentry.io (disclosed)'],['ok','files: app cache only (since 03:11)'],['t','03:24:01'],['ok','observation window complete — 153 events']
+ ],
+ 'Cursor':[
+  ['t','03:12:04'],['ep','→ api2.cursor.sh (disclosed)'],['ok','files: ~/Projects (disclosed)'],
+  ['ep','→ sentry.io (disclosed)'],['ok','files: ~/.config (disclosed)'],['t','03:24:01'],['ok','observation window complete — 41 events']
+ ],
+ 'Zoom':[
+  ['t','03:12:04'],['ep','→ zoom.us (disclosed)'],['warn','device query: MAC address pool sweep'],
+  ['bad','endpoint: logservice.zoom.us — batch upload 14MB, NOT in policy'],['ep','→ zoom.us (disclosed)'],
+  ['warn','files: ~/Downloads (3 reads, undocumented)'],['t','03:24:01'],['ok','observation window complete — 88 events']
+ ]
+};
+const REPORTS={
+ 'Claude Desktop':{ver:'20.3155.2',score:58,stamp:'a',stampTxt:'🟡 CHATTY',ep:'14 (2 undisclosed)',files:'2,341',und:'3',n:'342',
+  findings:[['a','Read ~/Documents (2,341 files) — not mentioned in privacy policy','files · observed 03:12–03:24'],
+   ['r','Device fingerprint queries: machine ID, security-chip keys, antivirus status, open ports','153 queries · 136-field report format (Umber Finch pattern)'],
+   ['a','Input-event sampling: 5-second window, counts only (not key identity)','heuristics · v2 ETW/EndpointSecurity will confirm'],
+   ['g','11 of 14 endpoints disclosed and policy-matched','api.anthropic.com, statsig, sentry, …']]},
+ 'Cursor':{ver:'1.2.4',score:91,stamp:'g',stampTxt:'🟢 DISCLOSED',ep:'4 (0 undisclosed)',files:'612',und:'0',n:'118',
+  findings:[['g','All 4 endpoints match published telemetry docs','api2, repo4, sentry · verified against docs Dec 2026'],
+   ['g','File access limited to ~/Projects and ~/.config — both disclosed','612 reads'],
+   ['g','No input sampling, no device fingerprint queries detected','observation 12 min']]},
+ 'Zoom':{ver:'6.4.11',score:34,stamp:'r',stampTxt:'🔴 SNOOPY',ep:'9 (1 undisclosed)',files:'1,104',und:'2',n:'507',
+  findings:[['r','Undisclosed batch upload (14MB) to logservice.zoom.us','endpoint absent from privacy policy'],
+   ['a','MAC-address pool sweep on launch','device query · undocumented'],
+   ['a','~/Downloads reads (3) — undocumented','files'],
+   ['g','Core meeting endpoints disclosed','zoom.us ×6']]}
+};
+let current=null,scanTimer=null;
+function go(v){document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));document.querySelectorAll('.nav button').forEach(e=>e.classList.toggle('on',e.dataset.v===v));document.getElementById('v-'+v).classList.add('on');window.scrollTo({top:0,behavior:'smooth'});}
+function startScan(app,ver){
+  current={app,ver};go('scan');
+  document.getElementById('feedCard').style.display='block';
+  document.getElementById('feedApp').textContent=app+' '+ver;
+  const feed=document.getElementById('feed');feed.innerHTML='';
+  document.getElementById('progFill').style.width='0%';
+  const lines=FEEDS[app];let i=0;
+  clearInterval(scanTimer);
+  scanTimer=setInterval(()=>{
+    if(i>=lines.length){clearInterval(scanTimer);finishScan();return;}
+    const [cls,txt]=lines[i];const d=document.createElement('div');
+    d.innerHTML=(cls==='t'?'<span class="t">'+txt+'</span>':'<span class="'+cls+'">'+txt+'</span>');
+    feed.appendChild(d);feed.scrollTop=feed.scrollHeight;
+    document.getElementById('progFill').style.width=Math.round((i+1)/lines.length*100)+'%';
+    i++;
+  },260);
+}
+function finishScan(){
+  const r=REPORTS[current.app];
+  document.getElementById('vScore').innerHTML=r.score+'<small>/100</small>';
+  document.getElementById('vLabel').textContent=current.app+' '+current.ver+' — behavior verdict';
+  const st=document.getElementById('vStamp');st.style.display='inline-block';st.className='stamp '+r.stamp;st.textContent=r.stampTxt;
+  document.getElementById('repApp').textContent=current.app+' v'+current.ver;
+  const f=document.getElementById('findings');f.innerHTML='';
+  r.findings.forEach(([cls,txt,meta])=>{
+    const d=document.createElement('div');d.className='finding';
+    d.innerHTML='<div class="fdot '+cls+'"></div><div><div class="ftext">'+txt+'</div><div class="fmeta">'+meta+'</div></div>';
+    f.appendChild(d);
+  });
+  document.getElementById('rApp').textContent=current.app;
+  document.getElementById('rVer').textContent='v'+current.ver;
+  document.getElementById('rEp').textContent=r.ep;
+  document.getElementById('rFiles').textContent=r.files;
+  document.getElementById('rUnd').textContent=r.und;
+  document.getElementById('rN').textContent=r.n;
+  document.getElementById('rStamp').textContent=r.stampTxt.replace(/^..\s/,'');
+  document.getElementById('receiptCard').style.display='block';
+  document.getElementById('pubBtn').style.display='block';
+  go('report');
+}
+function publish(){alert('Demo: publishes the anonymized app-profile (endpoints, file patterns, verdict) to the public registry — never your files or content.');}
+</script>
+</body>
+</html>
