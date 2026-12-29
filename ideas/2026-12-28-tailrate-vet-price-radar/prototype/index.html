@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TailRate 🐾 — The Vet Price Radar (Prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#FAF7F1;
+  --panel:#FFFFFF;
+  --ink:#1D2630;
+  --ink-dim:rgba(29,38,48,.62);
+  --teal:#0E6B5C;
+  --teal-soft:rgba(14,107,92,.10);
+  --amber:#E39A2D;
+  --amber-soft:rgba(227,154,45,.14);
+  --green:#3D9A50;
+  --green-soft:rgba(61,154,80,.12);
+  --red:#CE4437;
+  --red-soft:rgba(206,68,55,.10);
+  --blue:#4C8DD6;
+  --blue-soft:rgba(76,141,214,.12);
+  --line:rgba(29,38,48,.12);
+  --mono:'JetBrains Mono',monospace;
+  --serif:'Fraunces',serif;
+  --sans:'Inter',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  background:radial-gradient(900px 420px at 50% -8%, #FDFBF5 0%, var(--paper) 60%), var(--paper);
+  color:var(--ink);font-family:var(--sans);min-height:100vh;
+  display:flex;justify-content:center;padding:24px 16px 96px;
+}
+.app{width:100%;max-width:520px}
+header{text-align:center;margin-bottom:18px}
+.logo{font-family:var(--serif);font-size:34px;font-weight:700;letter-spacing:-.5px}
+.logo .paw{font-size:26px}
+.tagline{color:var(--ink-dim);font-size:13.5px;margin-top:4px}
+.tagline b{color:var(--teal)}
+
+/* tabs */
+.tabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:16px;position:sticky;top:10px;z-index:20;box-shadow:0 4px 14px rgba(29,38,48,.06)}
+.tab{flex:1;border:0;background:transparent;font-family:var(--sans);font-size:12.5px;font-weight:600;color:var(--ink-dim);padding:9px 4px;border-radius:10px;cursor:pointer;transition:.15s}
+.tab .ic{display:block;font-size:15px;margin-bottom:2px}
+.tab.on{background:var(--teal);color:#fff}
+.screen{display:none;animation:fadein .25s ease}
+.screen.on{display:block}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 2px 8px rgba(29,38,48,.04)}
+.card h3{font-family:var(--serif);font-size:16px;font-weight:600;margin-bottom:4px}
+.card .sub{font-size:12.5px;color:var(--ink-dim);margin-bottom:10px}
+.kicker{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--teal);margin-bottom:6px}
+
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-family:var(--sans);font-size:15px;font-weight:700;cursor:pointer;transition:.15s}
+.btn:active{transform:scale(.985)}
+.btn-teal{background:var(--teal);color:#fff}
+.btn-ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn-sm{padding:9px 12px;font-size:12.5px;width:auto;display:inline-block}
+.mono{font-family:var(--mono)}
+
+/* decode screen */
+.dropzone{border:2px dashed rgba(14,107,92,.35);border-radius:14px;background:var(--teal-soft);padding:26px 16px;text-align:center;cursor:pointer;transition:.15s}
+.dropzone:hover{background:rgba(14,107,92,.16)}
+.dropzone .big{font-size:30px}
+.dropzone p{font-size:13px;color:var(--ink-dim);margin-top:6px}
+.est-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px}
+.est-total{font-family:var(--mono);font-size:26px;font-weight:700}
+.est-total .strike{color:var(--ink-dim);font-size:15px;font-weight:400;text-decoration:line-through;margin-right:8px}
+.atlas-chip{display:inline-block;background:var(--teal-soft);color:var(--teal);font-family:var(--mono);font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;margin-top:6px}
+.line-item{display:flex;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line);align-items:center}
+.line-item:last-child{border-bottom:0}
+.li-name{font-size:13.5px;font-weight:600}
+.li-code{font-family:var(--mono);font-size:10.5px;color:var(--ink-dim)}
+.li-price{font-family:var(--mono);font-size:14px;font-weight:700;white-space:nowrap}
+.stamp{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.05em;padding:3px 8px;border-radius:6px;border:1.5px solid;transform:rotate(-3deg);animation:stampin .35s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes stampin{from{opacity:0;transform:rotate(-3deg) scale(1.9)}to{opacity:1;transform:rotate(-3deg) scale(1)}}
+.stamp.fair{color:var(--green);border-color:var(--green);background:var(--green-soft)}
+.stamp.above{color:var(--amber);border-color:var(--amber);background:var(--amber-soft)}
+.stamp.flag{color:var(--red);border-color:var(--red);background:var(--red-soft)}
+.ask-box{background:var(--amber-soft);border-radius:12px;padding:12px;margin-top:12px;font-size:13px}
+.ask-box b{color:var(--amber)}
+.verdict-bar{display:flex;gap:8px;margin-top:12px}
+.verdict-pill{flex:1;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 6px}
+.verdict-pill .n{font-family:var(--mono);font-size:19px;font-weight:700}
+.verdict-pill .l{font-size:10px;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.06em}
+
+/* atlas */
+.search-row{display:flex;gap:8px;margin-bottom:12px}
+.search-row input,.search-row select{flex:1;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);padding:12px;font-family:var(--sans);font-size:14px;color:var(--ink)}
+.search-row select{flex:0 0 auto}
+.atlas-row{padding:12px 2px;border-bottom:1px solid var(--line)}
+.atlas-row:last-child{border-bottom:0}
+.ar-top{display:flex;justify-content:space-between;align-items:baseline}
+.ar-name{font-size:13.5px;font-weight:600}
+.ar-med{font-family:var(--mono);font-size:15px;font-weight:700;color:var(--teal)}
+.rangebar{position:relative;height:8px;background:rgba(29,38,48,.07);border-radius:99px;margin:8px 0 5px}
+.rangebar .fill{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,rgba(14,107,92,.35),rgba(14,107,92,.65));border-radius:99px}
+.rangebar .med{position:absolute;top:-3px;width:3px;height:14px;background:var(--teal);border-radius:2px}
+.ar-meta{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:var(--ink-dim)}
+.ar-meta .n{color:var(--teal);font-weight:700}
+.trend{font-size:11px;font-weight:700}
+.trend.up{color:var(--red)}.trend.dn{color:var(--green)}
+
+/* claim / EOB */
+.waterfall{margin:10px 0}
+.wf-row{display:flex;align-items:center;gap:10px;margin-bottom:7px}
+.wf-label{flex:0 0 108px;font-size:11.5px;color:var(--ink-dim)}
+.wf-track{flex:1;height:22px;background:rgba(29,38,48,.06);border-radius:7px;overflow:hidden}
+.wf-fill{height:100%;border-radius:7px;display:flex;align-items:center;justify-content:flex-end;padding-right:7px;font-family:var(--mono);font-size:10.5px;font-weight:700;color:#fff;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.wf-fill.exp{background:var(--teal)}
+.wf-fill.cut{background:var(--red)}
+.wf-fill.paid{background:var(--green)}
+.excl{display:inline-flex;align-items:center;gap:5px;background:var(--red-soft);border:1px solid rgba(206,68,55,.3);color:var(--red);font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px;margin:3px 4px 0 0}
+.excl .mono{font-size:10px}
+
+/* request */
+.letter{background:#FFFDF8;border:1px solid var(--line);border-radius:12px;padding:16px;font-size:13px;line-height:1.65}
+.letter .cite{background:var(--blue-soft);border-radius:4px;padding:0 3px;font-weight:600}
+.letter .hdr{font-family:var(--mono);font-size:10.5px;color:var(--ink-dim);margin-bottom:10px}
+.juris{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.jchip{border:1.5px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 13px;font-size:12px;font-weight:600;cursor:pointer;color:var(--ink-dim)}
+.jchip.on{border-color:var(--teal);color:var(--teal);background:var(--teal-soft)}
+
+/* triage */
+.lane{border:1.5px solid var(--line);border-radius:14px;padding:13px;margin-bottom:9px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.lane.now{border-color:var(--red);background:var(--red-soft)}
+.lane.week{border-color:var(--amber);background:var(--amber-soft)}
+.lane.home{border-color:var(--green);background:var(--green-soft)}
+.lane .t{font-size:13.5px;font-weight:700}
+.lane .d{font-size:11.5px;color:var(--ink-dim);margin-top:2px}
+.lane .c{font-family:var(--mono);font-size:14px;font-weight:700;white-space:nowrap}
+
+/* receipt */
+.receipt{background:#FFFEF9;border:1px solid var(--line);border-radius:4px 4px 14px 14px;padding:18px 16px 22px;font-family:var(--mono);font-size:12px;position:relative;text-align:center}
+.receipt::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:10px;background:radial-gradient(circle at 5px -1px, transparent 6px, #FFFEF9 6.5px);background-size:12px 12px;filter:drop-shadow(0 2px 2px rgba(29,38,48,.05))}
+.receipt .r-title{font-family:var(--serif);font-weight:700;font-size:15px;margin-bottom:10px}
+.receipt .r-row{display:flex;justify-content:space-between;padding:3px 0;color:var(--ink-dim)}
+.receipt .r-row b{color:var(--ink)}
+.receipt .big-stamp{display:inline-block;margin-top:12px;font-family:var(--mono);font-weight:700;font-size:14px;letter-spacing:.12em;color:var(--green);border:2.5px solid var(--green);border-radius:8px;padding:6px 14px;transform:rotate(-4deg);animation:stampin .4s cubic-bezier(.2,1.6,.4,1) both}
+
+.foot-note{text-align:center;font-size:11px;color:var(--ink-dim);margin-top:18px}
+.hidden{display:none!important}
+nav.tabbar{position:fixed;bottom:0;left:0;right:0;display:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo"><span class="paw">🐾</span> TailRate</div>
+    <div class="tagline">The price board for vet care — <b>receipts, not vibes.</b></div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab on" data-s="decode"><span class="ic">📸</span>Decode</button>
+    <button class="tab" data-s="atlas"><span class="ic">🗺️</span>Atlas</button>
+    <button class="tab" data-s="claim"><span class="ic">🧾</span>Claim</button>
+    <button class="tab" data-s="request"><span class="ic">📋</span>Request</button>
+  </div>
+
+  <!-- ============ DECODE ============ -->
+  <section class="screen on" id="s-decode">
+    <div class="card" id="dropCard">
+      <div class="dropzone" onclick="runDecode()">
+        <div class="big">📸</div>
+        <b>Photograph the estimate</b>
+        <p>or forward the clinic email to<br><span class="mono">estimate@tailrate.app</span> — 90 seconds, no account</p>
+      </div>
+    </div>
+
+    <div id="decodeResult" class="hidden">
+      <div class="card">
+        <div class="kicker">Emergency estimate · River Oaks Animal Hospital · tonight 11:04pm</div>
+        <div class="est-head">
+          <div>
+            <div style="font-size:13px;font-weight:600">Dog (70lb lab) — vomiting, lethargy, abdo pain</div>
+            <div class="atlas-chip">ATLAS: Tampa metro · 24/7 ER · n=342</div>
+          </div>
+          <div class="est-total"><span class="strike" id="strikeTotal"></span><span id="fairTotal"></span></div>
+        </div>
+        <div style="font-size:11px;color:var(--ink-dim);text-align:right;margin-top:2px">stamped total vs. estimate — tap any line</div>
+      </div>
+
+      <div class="card" id="linesCard">
+        <div class="kicker">Line-by-line verdicts</div>
+        <div id="lines"></div>
+        <div class="ask-box">💬 <b>The question owners never ask:</b> “Line 4 — is the radiograph priced <u>per view</u> or bundled? And line 6, the IV fluids — is that a <u>rate</u> or a <u>bag total</u>?”</div>
+      </div>
+
+      <div class="verdict-bar">
+        <div class="verdict-pill"><div class="n" style="color:var(--green)">3</div><div class="l">fair</div></div>
+        <div class="verdict-pill"><div class="n" style="color:var(--amber)">2</div><div class="l">above range</div></div>
+        <div class="verdict-pill"><div class="n" style="color:var(--red)">1</div><div class="l">red flag</div></div>
+        <div class="verdict-pill"><div class="n mono">−$872</div><div class="l">vs median</div></div>
+      </div>
+
+      <div style="height:12px"></div>
+      <button class="btn btn-teal" onclick="showReceipt()">Send the Fair Estimate Request →</button>
+      <div style="height:12px"></div>
+
+      <div id="receiptBox" class="hidden receipt">
+        <div class="r-title">🐾 TAILRATE RECEIPT</div>
+        <div class="r-row"><span>estimate</span><b>$2,847</b></div>
+        <div class="r-row"><span>atlas median (n=342)</span><b>$1,975</b></div>
+        <div class="r-row"><span>asked · re-quoted</span><b>$2,041</b></div>
+        <div class="r-row"><span>paid</span><b>$2,041</b></div>
+        <div class="big-stamp">PAID FAIRLY</div>
+        <div style="margin-top:10px;font-size:10px;color:var(--ink-dim)">share this receipt → the atlas grows.<br>anonymous · procedure + metro + n</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ATLAS ============ -->
+  <section class="screen" id="s-atlas">
+    <div class="search-row">
+      <input id="atlasQ" placeholder="dental cleaning, TPLO, triage…" oninput="filterAtlas()">
+      <select id="atlasMetro" onchange="filterAtlas()">
+        <option>Tampa, FL</option><option>NYC</option><option>London, UK</option><option>National</option>
+      </select>
+    </div>
+    <div class="card">
+      <div class="kicker">The Price Atlas — crowd receipts, median + range</div>
+      <div id="atlasRows"></div>
+    </div>
+    <div class="card" style="background:var(--teal-soft);border-color:rgba(14,107,92,.25)">
+      <h3>📈 Your procedure, trending</h3>
+      <div class="sub">ER triage + radiographs, Tampa 24/7 clinics</div>
+      <div style="display:flex;align-items:baseline;gap:10px">
+        <span class="mono" style="font-size:24px;font-weight:700;color:var(--teal)">$1,975</span>
+        <span class="trend up mono">▲ 9.2% YoY</span>
+      </div>
+      <div class="sub" style="margin:6px 0 0">n=342 receipts · last 12 mo · updated weekly. Post-PET-Act hearings, 4 metros show median drops of 4–11% as practices pre-empt disclosure laws.</div>
+    </div>
+    <button class="btn btn-ghost btn-sm" style="width:100%">+ Share your receipt (anonymous)</button>
+  </section>
+
+  <!-- ============ CLAIM ============ -->
+  <section class="screen" id="s-claim">
+    <div class="card">
+      <div class="kicker">EOB Decoder · Trupanion claim #88412 · “expected $5,600, paid $3,200”</div>
+      <h3>Where the $2,400 went</h3>
+      <div class="sub">Every adjustment mapped to the policy mechanism that caused it.</div>
+      <div class="waterfall">
+        <div class="wf-row"><div class="wf-label">Charged by vet</div><div class="wf-track"><div class="wf-fill exp" style="width:100%">$5,600</div></div></div>
+        <div class="wf-row"><div class="wf-label">Annual cap</div><div class="wf-track"><div class="wf-fill cut" style="width:25%">−$1,400</div></div></div>
+        <div class="wf-row"><div class="wf-label">Bilateral excl.</div><div class="wf-track"><div class="wf-fill cut" style="width:18%">−$1,000</div></div></div>
+        <div class="wf-row"><div class="wf-label">You paid</div><div class="wf-track"><div class="wf-fill paid" style="width:57%">$3,200</div></div></div>
+      </div>
+      <div>
+        <span class="excl">✂ Dental-illness annual cap <span class="mono">$1,400</span></span>
+        <span class="excl">✂ Bilateral-condition exclusion <span class="mono">§4(b)</span></span>
+        <span class="excl">⏱ Waiting period: clean <span class="mono">✓</span></span>
+      </div>
+      <div class="ask-box" style="background:var(--blue-soft)">📎 <b>Worth appealing:</b> the bilateral exclusion cites your policy’s <span class="mono">§4(b)</span> — but the second condition was diagnosed 14 months <u>after</u> enrollment, outside the pre-existing window. Crowd appeal success on this exact pattern: <b>38% (n=211)</b>.</div>
+    </div>
+    <button class="btn btn-teal">Draft the appeal letter →</button>
+    <div style="height:10px"></div>
+    <button class="btn btn-ghost">Can-It-Wait triage for next time</button>
+  </section>
+
+  <!-- ============ REQUEST ============ -->
+  <section class="screen" id="s-request">
+    <div class="card">
+      <div class="kicker">Fair Estimate Request — before treatment starts</div>
+      <div class="juris">
+        <button class="jchip on">NYC (PET Act, hearing Dec 11)</button>
+        <button class="jchip">UK (CMA rules)</button>
+        <button class="jchip">Elsewhere (courtesy request)</button>
+      </div>
+      <div class="letter">
+        <div class="hdr">TO: RIVER OAKS ANIMAL HOSPITAL · RE: WRITTEN ESTIMATE REQUEST</div>
+        <p>Hi — before we authorize treatment tonight, we’d like a written estimate for: <b>abdominal radiographs, IV fluid therapy (24h), and any surgery</b> anticipated under this visit.</p>
+        <p style="margin-top:8px">Under <span class="cite">Intro 1098-2026 §2(a)</span>, facilities disclose standard charges and price ranges for commonly offered services, and provide a written estimate <span class="cite">on request for care exceeding $500</span>. We understand the bill may be evolving — a range with the top-end triggers is perfectly fine.</p>
+        <p style="margin-top:8px">Thank you — we trust your team and just want to plan, not haggle. 🐾</p>
+      </div>
+    </div>
+    <div class="card">
+      <h3>🚑 Can it wait? (triage preview)</h3>
+      <div class="lane now"><div><div class="t">Tonight — ER</div><div class="d">GDV signs, trouble breathing, collapse</div></div><div class="c">$1,975<span style="font-size:10px;color:var(--ink-dim)"> median</span></div></div>
+      <div class="lane week"><div><div class="t">This week — GP / urgent</div><div class="d">Vomiting 24h but bright, drinking, acting ok</div></div><div class="c">$410</div></div>
+      <div class="lane home"><div><div class="t">Watch at home + televet</div><div class="d">Mild GI, vet cleared by chat triage</div></div><div class="c">$45</div></div>
+      <div class="sub" style="margin-top:8px">51.5% of owners delay care over cost. Sometimes waiting is right — know which one you’re in.</div>
+    </div>
+    <button class="btn btn-teal">Send request to clinic →</button>
+  </section>
+
+  <div class="foot-note">TailRate prototype · idea #322 · 2026-12-28 · prices are demo data styled on published ranges<br>“A price without its sample size is a rumor.”</div>
+</div>
+
+<script>
+const tabs=document.querySelectorAll('.tab');
+tabs.forEach(t=>t.addEventListener('click',()=>{
+  tabs.forEach(x=>x.classList.remove('on'));t.classList.add('on');
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  document.getElementById('s-'+t.dataset.s).classList.add('on');
+  window.scrollTo({top:0,behavior:'smooth'});
+}));
+document.querySelectorAll('.jchip').forEach(c=>c.addEventListener('click',()=>{
+  document.querySelectorAll('.jchip').forEach(x=>x.classList.remove('on'));c.classList.add('on');
+}));
+
+const LINES=[
+ {n:"Emergency exam + triage",c:"CODE 01010",p:185,verdict:"fair",note:"atlas $160–240"},
+ {n:"Abdominal radiographs (3 views)",c:"CODE 40060",p:640,verdict:"above",note:"atlas median $410 · +56%"},
+ {n:"IV catheter + fluids setup",c:"CODE 20590",p:295,verdict:"fair",note:"atlas $240–360"},
+ {n:"IV fluid therapy — billed per bag ×14",c:" unbundled",p:812,verdict:"flag",note:"ER median bundles 24h at $340"},
+ {n:"Bloodwork, 14-panel + UA",c:"CODE 20120",p:388,verdict:"fair",note:"atlas $320–450"},
+ {n:"“After-hours supervision fee”",c:"CODE 99999",p:240,verdict:"flag",note:"no atlas precedent · ask what it covers"},
+ {n:"Surgical consult + plan",c:"CODE 01060",p:287,verdict:"above",note:"atlas median $195 · +47%"},
+];
+let decoded=false;
+function runDecode(){
+  if(decoded)return;decoded=true;
+  const dz=document.querySelector('#dropCard .dropzone');
+  dz.innerHTML='<div class="big">🔄</div><b>Parsing estimate…</b><p>Claude Vision → 7 line items → matched to Tampa ER atlas</p>';
+  setTimeout(()=>{
+    document.getElementById('dropCard').classList.add('hidden');
+    const r=document.getElementById('decodeResult');r.classList.remove('hidden');
+    document.getElementById('strikeTotal').textContent='$2,847';
+    document.getElementById('fairTotal').textContent='$1,975';
+    const box=document.getElementById('lines');box.innerHTML='';
+    LINES.forEach((l,i)=>{
+      const row=document.createElement('div');row.className='line-item';
+      row.innerHTML=`<div><div class="li-name">${l.n}</div><div class="li-code">${l.c} · ${l.note}</div></div>
+      <div style="text-align:right"><div class="li-price">$${l.p}</div>
+      <span class="stamp ${l.verdict}" style="animation-delay:${i*0.12}s">${l.verdict==='fair'?'FAIR':l.verdict==='above'?'ABOVE RANGE':'🔴 RED FLAG'}</span></div>`;
+      box.appendChild(row);
+    });
+  },900);
+}
+function showReceipt(){document.getElementById('receiptBox').classList.remove('hidden');document.getElementById('receiptBox').scrollIntoView({behavior:'smooth',block:'center'});}
+
+const ATLAS=[
+ {n:"Dog dental cleaning + extractions",med:842,lo:510,hi:1600,n:342,trend:"dn"},
+ {n:"ER triage + radiographs",med:1975,lo:1000,hi:3400,n:342,trend:"up"},
+ {n:"TPLO (cranial cruciate, one knee)",med:4350,lo:3100,hi:6200,n:118,trend:"dn"},
+ {n:"Dog dental cleaning (no extractions)",med:495,lo:300,hi:850,n:507,trend:"dn"},
+ {n:"Cat — bloodwork panel",med:180,lo:120,hi:310,n:289,trend:"up"},
+ {n:"Wellness exam + vaccines",med:215,lo:140,hi:380,n:611,trend:"dn"},
+ {n:"Foreign body surgery (obstruction)",med:3100,lo:1900,hi:5400,n:96,trend:"up"},
+ {n:"Allergy shot series (initial)",med:560,lo:350,hi:900,n:143,trend:"dn"},
+];
+function renderAtlas(q){
+  const rows=document.getElementById('atlasRows');rows.innerHTML='';
+  const maxHi=6200;
+  ATLAS.filter(a=>!q||a.n.toLowerCase().includes(q.toLowerCase())).forEach(a=>{
+    const d=document.createElement('div');d.className='atlas-row';
+    const left=(a.lo/maxHi*100).toFixed(1),w=((a.hi-a.lo)/maxHi*100).toFixed(1),med=(a.med/maxHi*100).toFixed(1);
+    d.innerHTML=`<div class="ar-top"><div class="ar-name">${a.n}</div><div class="ar-med mono">$${a.med.toLocaleString()}</div></div>
+    <div class="rangebar"><div class="fill" style="left:${left}%;width:${w}%"></div><div class="med" style="left:${med}%"></div></div>
+    <div class="ar-meta"><span>$${a.lo.toLocaleString()} – $${a.hi.toLocaleString()}</span><span><span class="n">n=${a.n}</span> · 12mo · <span class="trend ${a.trend}">${a.trend==='up'?'▲':'▼'}</span></span></div>`;
+    rows.appendChild(d);
+  });
+  if(!rows.children.length)rows.innerHTML='<div class="sub" style="padding:10px 2px">No receipts match yet — be the first to share one.</div>';
+}
+function filterAtlas(){renderAtlas(document.getElementById('atlasQ').value);}
+renderAtlas('');
+</script>
+</body>
+</html>
