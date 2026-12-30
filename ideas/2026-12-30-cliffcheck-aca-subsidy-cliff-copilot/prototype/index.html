@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cliffcheck 🧗 — ACA Subsidy Cliff Copilot (Prototype)</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --line:#2d3646;
+    --text:#e6edf3; --dim:#8b949e; --green:#3fb950; --yellow:#d29922;
+    --red:#f85149; --blue:#58a6ff; --purple:#bc8cff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;line-height:1.5;padding:24px 16px 80px}
+  .wrap{max-width:860px;margin:0 auto}
+  header{text-align:center;margin-bottom:28px}
+  header h1{font-size:1.9rem;letter-spacing:-.5px}
+  header h1 .emoji{font-size:2.1rem}
+  header p{color:var(--dim);max-width:620px;margin:8px auto 0;font-size:.95rem}
+  .banner{background:linear-gradient(90deg,#3a1d1d,#161b22);border:1px solid #5a2b2b;border-radius:10px;padding:12px 16px;margin:18px 0;font-size:.9rem;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;text-align:center}
+  .banner b{color:var(--red)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:720px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+  .card h2{font-size:1rem;margin-bottom:12px;color:var(--blue);display:flex;align-items:center;gap:8px}
+  label{display:block;font-size:.8rem;color:var(--dim);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.5px}
+  input[type=number],select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 10px;font-size:1rem}
+  input[type=range]{width:100%;accent-color:var(--blue)}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  /* gauge */
+  .gauge-wrap{margin-top:6px}
+  .gauge{position:relative;height:46px;border-radius:8px;overflow:hidden;background:#21262d;margin:26px 0 8px}
+  .zone{position:absolute;top:0;bottom:0}
+  .z-green{background:#1d3924}.z-yellow{background:#3d2f0d}.z-red{background:#3d1414}
+  .cliffline{position:absolute;top:-6px;bottom:-6px;width:3px;background:var(--red);box-shadow:0 0 8px var(--red)}
+  .cliffline span{position:absolute;top:-24px;left:50%;transform:translateX(-50%);font-size:.7rem;color:var(--red);white-space:nowrap;font-weight:700}
+  .marker{position:absolute;top:-14px;width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-top:12px solid var(--blue);transform:translateX(-8px);transition:left .15s}
+  .ticks{display:flex;justify-content:space-between;font-size:.68rem;color:var(--dim)}
+  .verdict{border-radius:10px;padding:14px 16px;margin-top:14px;font-size:.95rem;border:1px solid}
+  .v-safe{background:#12261a;border-color:#2ea04366}
+  .v-near{background:#2b2410;border-color:#d2992266}
+  .v-over{background:#2d1214;border-color:#f8514966}
+  .verdict .big{font-size:1.5rem;font-weight:800;display:block;margin-bottom:2px}
+  .v-safe .big{color:var(--green)}.v-near .big{color:var(--yellow)}.v-over .big{color:var(--red)}
+  /* stats */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+  .stat .v{font-size:1.25rem;font-weight:800}
+  .stat .l{font-size:.68rem;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+  .neg{color:var(--red)}.pos{color:var(--green)}.warn{color:var(--yellow)}
+  /* countdown */
+  .countdown{display:flex;gap:10px;justify-content:center;margin:10px 0}
+  .cd-box{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 16px;text-align:center;min-width:70px}
+  .cd-box .n{font-size:1.6rem;font-weight:800;color:var(--purple)}
+  .cd-box .u{font-size:.65rem;color:var(--dim);text-transform:uppercase}
+  .note{font-size:.8rem;color:var(--dim);background:var(--panel2);border-left:3px solid var(--blue);padding:8px 12px;border-radius:0 8px 8px 0;margin-top:10px}
+  /* plans */
+  table{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:8px}
+  th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--dim);font-size:.7rem;text-transform:uppercase;letter-spacing:.5px}
+  .best{background:#12261a}.best td{color:var(--green);font-weight:700}
+  tr td{color:var(--text)}
+  /* checklist */
+  .check{display:flex;align-items:flex-start;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line);font-size:.9rem}
+  .check:last-child{border-bottom:none}
+  .check input{margin-top:4px;accent-color:var(--green)}
+  .check.done span{text-decoration:line-through;color:var(--dim)}
+  .pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .pill{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:.82rem;cursor:pointer;user-select:none}
+  .pill.on{background:#1f3a5f;border-color:var(--blue);color:var(--blue)}
+  footer{margin-top:36px;text-align:center;color:var(--dim);font-size:.75rem;max-width:640px;margin-left:auto;margin-right:auto}
+  .marginal{font-size:.85rem;color:var(--dim);margin-top:10px;text-align:center}
+  .marginal b{color:var(--red)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="emoji">🧗</span> Cliffcheck</h1>
+    <p>The ACA subsidy cliff came back for 2027. Enhanced credits expired, premiums rose ~13%, and <b>$1 over the line means $0 subsidy</b>. Find out where your line is — before January 31 does the math for you.</p>
+  </header>
+
+  <div class="banner">⏳ <span><b>Open enrollment for 2027 closes Jan 31, 2027</b> (federal marketplace states). Enroll by <b>Dec 22, 2026</b> for Jan-1 coverage. Prototype — figures are estimates.</span></div>
+
+  <div class="grid">
+    <!-- LEFT: inputs -->
+    <div class="card">
+      <h2>🏠 Your household</h2>
+      <div class="row">
+        <div>
+          <label>People in household</label>
+          <input type="number" id="hh" min="1" max="8" value="2">
+        </div>
+        <div>
+          <label>State</label>
+          <select id="state"></select>
+        </div>
+      </div>
+      <label>Projected 2026 household income (MAGI)</label>
+      <input type="range" id="magi" min="15000" max="140000" step="500" value="84200">
+      <div class="row" style="align-items:center;margin-top:4px">
+        <input type="number" id="magiNum" min="0" max="500000" step="500" value="84200" style="font-weight:700">
+        <span id="fplPct" style="text-align:right;color:var(--dim);font-size:.85rem;white-space:nowrap"></span>
+      </div>
+      <label style="margin-top:16px">Income sources (drives doc checklist)</label>
+      <div class="pills" id="incomePills">
+        <span class="pill on" data-src="w2">W-2 wages</span>
+        <span class="pill" data-src="se">Self-employment / 1099</span>
+        <span class="pill" data-src="bonus">Bonus / RSU</span>
+        <span class="pill" data-src="cap">Capital gains</span>
+        <span class="pill" data-src="ret">Retirement / IRA</span>
+      </div>
+    </div>
+
+    <!-- RIGHT: countdown + line -->
+    <div class="card">
+      <h2>📅 Your deadline</h2>
+      <div class="countdown" id="countdown"></div>
+      <div class="note" id="deadlineNote"></div>
+      <div class="note" id="stateNote" style="border-left-color:var(--purple)"></div>
+      <h2 style="margin-top:20px">📏 The line (400% FPL)</h2>
+      <div class="stats" style="grid-template-columns:1fr 1fr">
+        <div class="stat"><div class="v" id="theLine">—</div><div class="l">400% FPL for you</div></div>
+        <div class="stat"><div class="v" id="headroom">—</div><div class="l">Headroom left</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAUGE -->
+  <div class="card" style="margin-top:16px">
+    <h2>🎚️ Cliff gauge — where you stand</h2>
+    <div class="gauge-wrap">
+      <div class="gauge" id="gauge">
+        <div class="zone z-green" style="left:0%;width:50%"></div>
+        <div class="zone z-yellow" style="left:50%;width:25%"></div>
+        <div class="zone z-red" style="left:75%;width:25%"></div>
+        <div class="cliffline" style="left:75%"><span>400% FPL — CLIFF</span></div>
+        <div class="marker" id="marker" style="left:0%"></div>
+      </div>
+      <div class="ticks"><span>100%</span><span>200%</span><span>300%</span><span>400%</span><span>500% FPL</span></div>
+    </div>
+    <div class="verdict" id="verdict"></div>
+    <div class="marginal" id="marginal"></div>
+  </div>
+
+  <div class="grid" style="margin-top:16px">
+    <!-- COST -->
+    <div class="card">
+      <h2>💸 What coverage costs you in 2027</h2>
+      <div class="stats">
+        <div class="stat"><div class="v" id="premFull">—</div><div class="l">Benchmark premium/mo</div></div>
+        <div class="stat"><div class="v pos" id="credit">—</div><div class="l">Est. subsidy/mo</div></div>
+        <div class="stat"><div class="v" id="netPay">—</div><div class="l">You pay /mo</div></div>
+      </div>
+      <table id="planTable">
+        <thead><tr><th>Plan</th><th>Premium/mo</th><th>Subsidy</th><th>You pay/yr</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="note" id="csrNote" style="display:none"></div>
+    </div>
+
+    <!-- DOCS -->
+    <div class="card">
+      <h2>📄 Verification runway</h2>
+      <p style="font-size:.85rem;color:var(--dim)">Marketplace pends applications when income docs don't match. Clear these <i>before</i> you submit — pended apps during a short enrollment window are how people miss coverage.</p>
+      <div id="checklist" style="margin-top:10px"></div>
+      <div class="note" id="docWarn" style="display:none;border-left-color:var(--red)"></div>
+    </div>
+  </div>
+
+  <footer>
+    <b>Cliffcheck prototype</b> — duncan-ideas, 2026-12-30. All figures are simplified estimates for demonstration only: FPL figures approximate 2026 guidance (editable below via <code>FPL_BASE</code>/<code>FPL_STEP</code> in source), contribution percentages and premiums are modeled, not quoted. Not insurance advice. Verify at Healthcare.gov or your state exchange before enrolling.
+  </footer>
+</div>
+
+<script>
+/* ============ EDITABLE MODEL DATA (approximate, documented) ============ */
+// 2026 federal poverty guideline approximation (contiguous 48 + DC).
+// Anchored so household of 2 → 400% FPL ≈ $86,560 (figure circulating Dec 24, 2026).
+const FPL_BASE = 15960;   // household of 1
+const FPL_STEP = 5680;    // per additional person
+const FPL_AK = 1.25, FPL_HI = 1.13; // rough state multipliers (AK/HI have higher guidelines)
+
+// Simplified federal contribution percentages (share of income you must pay), by FPL band.
+// Above 400% FPL: NO subsidy (cliff). This mirrors the pre-2022 structure restored for 2027.
+function contributionPct(fplPct){
+  if (fplPct <= 138) return 0;             // expansion: ~$0 contribution
+  if (fplPct <= 200) return 0.02;
+  if (fplPct <= 250) return 0.04;
+  if (fplPct <= 300) return 0.06;
+  return 0.085;                             // 300–400%: capped-cost share (~8.5% modeled)
+}
+
+// 2027 benchmark silver monthly premium model: national base × state index × household factor.
+// Base ~ $520 (2027 benchmark silver, up ~13% per KFF-reported trend). Household factor ≈ +70%/extra person.
+const BASE_PREM = 520;
+const STATES = {
+  "FL":{idx:1.00, dl:"2027-01-31", fed:true,  note:"Federal marketplace (HealthCare.gov). Deadline extended to Jan 31, 2027 — some site pages still showed Jan 15; trust Jan 31."},
+  "CA":{idx:0.98, dl:"2027-01-31", fed:true,  note:"Covered California state exchange. State reinsurance + own subsidy program can soften the federal cliff — check Covered California 'state assistance' tiers."},
+  "NY":{idx:1.05, dl:"2027-01-31", fed:true,  note:"NY State of Health + Essential Plan. Above 400% FPL, NY Essential Plan / state cost-sharing programs may still apply — the federal cliff is not the whole story in NY."},
+  "MA":{idx:1.02, dl:"2027-01-23", fed:false, note:"MassHealth / Health Connector. State connector deadline Jan 23, 2027 — earlier than federal. State subsidies exist below ~300% FPL."},
+  "WA":{idx:0.97, dl:"2027-01-31", fed:true,  note:"Washington State of Health BenefitExchange. State premium assistance available; federal cliff applies above 400% FPL."},
+  "MN":{idx:0.95, dl:"2027-01-31", fed:true,  note:"Minnesota state-based marketplace + MinnesotaCare. State program covers some above-400% households the federal cliff would otherwise orphan."},
+  "TX":{idx:1.03, dl:"2027-01-31", fed:true,  note:"Federal marketplace. No state program — the 400% cliff hits at full strength."},
+  "GA":{idx:1.01, dl:"2027-01-31", fed:true,  note:"Federal marketplace. No state subsidy program — full cliff exposure above 400% FPL."},
+  "CO":{idx:0.96, dl:"2027-01-31", fed:true,  note:"Connect for Health Colorado + state AAACA subsidy below 400% FPL; note Colorado has its own income rules."},
+  "NJ":{idx:1.04, dl:"2027-01-31", fed:true,  note:"GetCoveredNJ state marketplace + NJ FAMLI-era programs; state assistance below 400% FPL."},
+};
+
+const DOCS = {
+  w2:  {label:"W-2s from all 2026 employers (incl. mid-year job changes)", warn:null},
+  se:  {label:"Profit/loss or Schedule C-equivalent for 2026 self-employment income", warn:"Self-employed income estimates are the #1 cause of pended applications. Have your accountant confirm the projected figure BEFORE submitting."},
+  bonus:{label:"Bonus / RSU vest statements or year-end compensation letter", warn:"Bonus timing changes MAGI. If a payout straddles Dec 31 / Jan 1, model BOTH years — the cliff cares which side it lands on."},
+  cap: {label:"Brokerage 1099-B / realized capital gains summary", warn:"Realized gains count toward MAGI even if not withdrawn. Tax-loss harvesting before Dec 31 can pull you under the line."},
+  ret: {label:"IRA / HSA contribution records for 2026", warn:"Traditional IRA & HSA contributions reduce MAGI — often the fastest legal way to buy headroom under the cliff."},
+};
+
+/* ============ STATE ============ */
+const $ = id => document.getElementById(id);
+const fmt$ = n => n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+
+(function initStates(){
+  const sel = $('state');
+  Object.keys(STATES).sort().forEach(k=>{
+    const o=document.createElement('option'); o.value=k; o.textContent = k + (STATES[k].fed?"":" (state exchange)"); sel.appendChild(o);
+  });
+  sel.value = "FL";
+})();
+
+document.querySelectorAll('#incomePills .pill').forEach(p=>{
+  p.addEventListener('click',()=>{p.classList.toggle('on'); render();});
+});
+$('magi').addEventListener('input',e=>{$('magiNum').value=e.target.value; render();});
+$('magiNum').addEventListener('input',e=>{$('magi').value=Math.min(140000,Math.max(15000,+e.target.value||0)); render();});
+$('hh').addEventListener('input',render);
+$('state').addEventListener('change',render);
+
+/* ============ MODEL ============ */
+function model(){
+  const hh = Math.max(1, Math.min(8, +$('hh').value||1));
+  const st = STATES[$('state').value] || STATES.FL;
+  const magi = Math.max(0, +$('magiNum').value||0);
+  let fpl = FPL_BASE + FPL_STEP*(hh-1);
+  if ($('state').value==='AK') fpl*=FPL_AK;
+  if ($('state').value==='HI') fpl*=FPL_HI;
+  const line400 = fpl*4;
+  const fplPct = magi/fpl*100;
+
+  const prem = BASE_PREM * st.idx * (1 + 0.70*(hh-1));
+  let credit = 0;
+  if (fplPct <= 400 && fplPct > 138){
+    const pay = magi * contributionPct(fplPct) / 12;
+    credit = Math.max(0, prem - pay);
+  } else if (fplPct <= 138){
+    credit = prem; // expansion: ~full subsidy (marketplace version)
+  }
+  const net = Math.max(0, prem - credit);
+
+  // marginal cliff cost: what crossing 400% costs per month
+  const payJustUnder = line400 * contributionPct(400) / 12;
+  const cliffDelta = prem - Math.max(0, prem - Math.max(0, prem - payJustUnder)); // = payJustUnder capped
+  const justUnderNet = Math.min(prem, payJustUnder);
+
+  // what-if: $1000 more income near the cliff
+  const magiPlus = magi + 1000;
+  const fplPctPlus = magiPlus/fpl*100;
+  let creditPlus = 0;
+  if (fplPctPlus <= 400 && fplPctPlus > 138){
+    creditPlus = Math.max(0, prem - magiPlus*contributionPct(fplPctPlus)/12);
+  } else if (fplPctPlus <= 138) creditPlus = prem;
+  const cliffRate = ((net + (prem - creditPlus)) - net - (credit - creditPlus)) ; // monthly $ lost per +$1000
+  const lostPer1000 = credit - creditPlus;
+
+  return {hh, st, magi, fpl, line400, fplPct, prem, credit, net, justUnderNet, lostPer1000, creditPlus};
+}
+
+function planRows(m){
+  // tier premiums relative to benchmark silver (2027 approx): bronze 0.82, silver 1.0, gold 1.18, catastrophic 0.62 (individual-eligible proxy)
+  const tiers=[["Bronze",0.82],["Silver (benchmark)",1.0],["Gold",1.18],["Catastrophic*",0.62]];
+  return tiers.map(([name,f])=>{
+    const p = m.prem*f;
+    // subsidy capped at benchmark silver credit rules: credit applies to silver; cheaper tiers get max(0, tierPrem - silverCredit)
+    let c = m.credit>0 ? Math.max(0, p - (m.prem - m.credit)) : 0;
+    if (name.startsWith("Catastrophic")) c = 0; // only under-30 / hardship eligible — show worst case
+    return {name, p, c, yr:(p-c)*12, csr: (m.fplPct<250 && name.startsWith("Silver"))};
+  });
+}
+
+/* ============ RENDER ============ */
+function render(){
+  const m = model();
+
+  // FPL %
+  $('fplPct').textContent = m.fplPct.toFixed(0)+"% of FPL";
+  $('theLine').textContent = fmt$(m.line400);
+
+  // headroom
+  const head = m.line400 - m.magi;
+  const hr = $('headroom');
+  hr.textContent = head>=0 ? fmt$(head) : "−"+fmt$(-head);
+  hr.className = 'v ' + (head>=5000?'pos':head>=0?'warn':'neg');
+
+  // gauge marker: map 100..500% FPL → 0..100%
+  const pct = Math.max(0,Math.min(1,(m.fplPct-100)/400));
+  $('marker').style.left = (pct*100)+"%";
+
+  // verdict
+  const v = $('verdict');
+  if (m.fplPct > 400){
+    v.className='verdict v-over';
+    v.innerHTML = `<span class="big">OVER THE LINE</span>You're <b>${fmt$(m.magi-m.line400)}</b> above 400% FPL. Federal subsidy: <b>$0</b>. Your benchmark plan runs <b>${fmt$(m.prem)}/mo</b> out of pocket. Look at state programs (if any) and deduction strategies — IRA/HSA contributions and deferrals reduce 2026 MAGI.`;
+  } else if (m.fplPct >= 360){
+    v.className='verdict v-near';
+    v.innerHTML = `<span class="big">NEAR THE CLIFF</span>Only <b>${fmt$(Math.max(0,m.line400-m.magi))}</b> of headroom. A bonus, RSU vest, or capital-gains realization could push you over and zero out your <b>${fmt$(m.credit)}/mo</b> subsidy. Model every year-end move before Dec 31.`;
+  } else {
+    v.className='verdict v-safe';
+    v.innerHTML = `<span class="big">SAFE ZONE</span>You're ${fmt$(Math.max(0,m.line400-m.magi))} below the line with an estimated <b>${fmt$(m.credit)}/mo</b> subsidy. Verify your income documents now — verification pends are the real deadline risk this season.`;
+  }
+
+  // marginal
+  const mg = $('marginal');
+  if (m.fplPct > 300 && m.fplPct <= 400){
+    mg.innerHTML = `⚠️ Each extra <b>$1,000</b> of 2026 income costs you about <b>${fmt$(Math.max(0,m.lostPer1000))}/mo</b> in lost subsidy — and crossing 400% costs <b>${fmt$(m.justUnderNet)}/mo</b> total.`;
+  } else if (m.fplPct > 400){
+    mg.innerHTML = `Crossing the cliff cost you <b>${fmt$(m.justUnderNet)}/mo</b> — the subsidy doesn't phase out, it vanishes.`;
+  } else mg.textContent = "";
+
+  // cost stats
+  $('premFull').textContent = fmt$(m.prem);
+  $('credit').textContent = fmt$(m.credit);
+  $('credit').className = 'v ' + (m.credit>0?'pos':'neg');
+  $('netPay').textContent = fmt$(m.net);
+  $('netPay').className = 'v ' + (m.net>m.prem*0.5?'neg':m.net>m.prem*0.2?'warn':'pos');
+
+  // plan table
+  const rows = planRows(m);
+  const bestYr = Math.min(...rows.map(r=>r.yr));
+  $('planTable').querySelector('tbody').innerHTML = rows.map(r=>`
+    <tr class="${Math.abs(r.yr-bestYr)<1?'best':''}">
+      <td>${r.name}${r.csr?' 🛡️':''}</td>
+      <td>${fmt$(r.p)}</td><td>${fmt$(r.c)}</td><td>${fmt$(r.yr)}</td>
+    </tr>`).join("");
+
+  // CSR note
+  const csr = $('csrNote');
+  if (m.fplPct < 250){
+    csr.style.display='block';
+    csr.innerHTML = "🛡️ <b>Cost-sharing reduction eligible</b> (below 250% FPL): Silver plans get much lower deductibles/copays. If you expect real medical use, Silver's true annual cost is far below its premium gap over Bronze.";
+  } else csr.style.display='none';
+
+  // deadline
+  renderCountdown(m.st);
+
+  // checklist
+  renderDocs();
+}
+
+function renderCountdown(st){
+  const target = new Date(st.dl+"T23:59:59");
+  const now = new Date();
+  let ms = target - now; if (ms<0) ms=0;
+  const d = Math.floor(ms/864e5), h=Math.floor(ms%864e5/36e5), mi=Math.floor(ms%36e5/6e4);
+  $('countdown').innerHTML = [
+    [d,"days"],[h,"hours"],[mi,"min"]
+  ].map(([n,u])=>`<div class="cd-box"><div class="n">${n}</div><div class="u">${u}</div></div>`).join("");
+  $('deadlineNote').innerHTML = st.fed
+    ? `Federal deadline: <b>${st.dl}</b>. For coverage starting <b>Jan 1, 2027</b> you had to enroll by <b>Dec 22, 2026</b>; enrolling now gets you <b>Feb 1, 2027</b> coverage.`
+    : `State exchange deadline: <b>${st.dl}</b> — earlier than the federal date. Don't assume Jan 31 applies to you.`;
+  $('stateNote').textContent = st.note;
+}
+
+function renderDocs(){
+  const active = [...document.querySelectorAll('#incomePills .pill.on')].map(p=>p.dataset.src);
+  const box = $('checklist');
+  if (!active.length){ box.innerHTML = `<div style="color:var(--dim);font-size:.85rem">Pick your income sources above.</div>`; $('docWarn').style.display='none'; return; }
+  let warnHtml = "";
+  box.innerHTML = active.map(k=>{
+    const d = DOCS[k];
+    if (d.warn) warnHtml += `<div style="margin-top:8px">⚠️ ${d.warn}</div>`;
+    return `<label class="check" onclick="this.classList.toggle('done')">
+      <input type="checkbox"><span>${d.label}</span></label>`;
+  }).join("");
+  const w = $('docWarn');
+  if (warnHtml){ w.style.display='block'; w.innerHTML = warnHtml; } else w.style.display='none';
+}
+
+render();
+</script>
+</body>
+</html>
