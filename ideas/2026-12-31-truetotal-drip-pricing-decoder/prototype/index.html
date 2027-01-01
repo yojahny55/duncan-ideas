@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TrueTotal 🧾 — The Total-Price Decoder (Prototype)</title>
+<style>
+  :root{
+    --bg:#101318; --panel:#191e26; --panel2:#20262f; --line:#2c3440;
+    --text:#e8edf3; --dim:#8b949e;
+    --green:#3fb950; --red:#e5484d; --amber:#ffb454; --gray:#8b949e;
+    --blue:#58a6ff; --cream:#f4eee2; --ink:#1a1611;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;line-height:1.5;padding:24px 16px 80px}
+  .wrap{max-width:880px;margin:0 auto}
+  .mono{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
+  header{text-align:center;margin-bottom:24px}
+  header h1{font-size:1.9rem;letter-spacing:-.5px}
+  header p{color:var(--dim);max-width:640px;margin:8px auto 0;font-size:.95rem}
+  .banner{background:linear-gradient(90deg,#2a1416,#191e26);border:1px solid #5a2b2e;border-radius:10px;padding:12px 16px;margin:16px 0;font-size:.88rem;text-align:center}
+  .banner b{color:var(--red)}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:20px 0}
+  .tab{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 18px;font-size:.88rem;cursor:pointer;color:var(--dim);user-select:none}
+  .tab.on{background:#1f3a5f;border-color:var(--blue);color:var(--blue);font-weight:700}
+  .pane{display:none}.pane.on{display:block}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+  .card h2{font-size:1.02rem;margin-bottom:12px;color:var(--blue);display:flex;align-items:center;gap:8px}
+  .card h3{font-size:.85rem;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;margin:14px 0 8px}
+  textarea{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:10px;font-size:.9rem;min-height:64px;resize:vertical}
+  .btn{display:inline-block;background:#1f6feb;border:none;color:#fff;border-radius:8px;padding:10px 22px;font-size:.95rem;font-weight:700;cursor:pointer;margin-top:10px}
+  .btn.ghost{background:var(--panel2);border:1px solid var(--line);color:var(--dim);font-weight:400}
+  .btn:disabled{opacity:.5;cursor:default}
+  .hint{font-size:.78rem;color:var(--dim);margin-top:8px}
+  /* decode rows */
+  .fee-row{display:flex;align-items:flex-start;gap:10px;padding:10px 6px;border-bottom:1px solid var(--line);font-size:.92rem;opacity:0;transform:translateY(6px);transition:all .35s}
+  .fee-row.show{opacity:1;transform:none}
+  .fee-row:last-child{border-bottom:none}
+  .stamp{flex:0 0 auto;font-size:.68rem;font-weight:800;letter-spacing:.4px;border-radius:6px;padding:4px 8px;margin-top:2px;white-space:nowrap}
+  .s-in{background:#12261a;color:var(--green);border:1px solid #2ea04366}
+  .s-shadow{background:#2d1214;color:var(--red);border:1px solid #f8514966}
+  .s-pre{background:#2b2410;color:var(--amber);border:1px solid #d2992266}
+  .s-opt{background:#21262d;color:var(--gray);border:1px solid #30363d}
+  .fee-body{flex:1}
+  .fee-body .amt{float:right;font-weight:700}
+  .fee-body .sub{font-size:.78rem;color:var(--dim);margin-top:2px}
+  .cite{font-size:.78rem;color:var(--blue);background:#121a26;border:1px solid #1f3a5f55;border-radius:6px;padding:6px 10px;margin-top:6px;display:none}
+  .fee-row.open .cite{display:block}
+  .cite a{color:var(--blue)}
+  .bigverdict{margin-top:16px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px 16px;text-align:center}
+  .bigverdict .chain{font-size:1.05rem;font-weight:700}
+  .bigverdict .chain .adv{color:var(--text)}
+  .bigverdict .chain .tot{color:var(--red)}
+  .bigverdict .drip{font-size:.82rem;color:var(--dim);margin-top:4px}
+  .bigverdict .drip b{color:var(--red)}
+  /* drip bar */
+  .dripviz{margin:18px 0 6px}
+  .barwrap{display:flex;align-items:flex-end;gap:26px;height:170px;padding:0 10px;border-bottom:2px solid var(--line)}
+  .bar{width:110px;border-radius:6px 6px 0 0;position:relative;transition:height .8s cubic-bezier(.2,.8,.2,1)}
+  .bar.adv{height:0;background:#2f3a48}
+  .bar.tot{height:0;background:linear-gradient(180deg,#e5484d 0%,#7a2226 100%)}
+  .bar .lab{position:absolute;top:-46px;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+  .bar .lab .p{font-size:1.15rem;font-weight:800}
+  .bar .lab .n{font-size:.7rem;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}
+  .gapzone{position:absolute;left:0;right:0;background:repeating-linear-gradient(45deg,#e5484d22,#e5484d22 6px,transparent 6px,transparent 12px);border-top:1px dashed #e5484d88}
+  .gapzone .g{position:absolute;right:-8px;top:50%;transform:translate(100%,-50%);color:var(--red);font-size:.8rem;font-weight:800;white-space:nowrap}
+  .barlabels{display:flex;gap:26px;padding:8px 10px 0}
+  .barlabels span{width:110px;text-align:center;font-size:.75rem;color:var(--dim)}
+  /* law check */
+  .lawcard{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:var(--panel2);font-size:.88rem}
+  .lawcard .rule{color:var(--blue);font-weight:700}
+  .lawcard .when{color:var(--dim);font-size:.78rem}
+  /* atlas */
+  table{width:100%;border-collapse:collapse;font-size:.86rem}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--dim);font-size:.68rem;text-transform:uppercase;letter-spacing:.5px}
+  td.num{text-align:right;font-weight:700}
+  .nbadge{font-size:.7rem;color:var(--dim)}
+  .feebar{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden;margin-top:4px;min-width:120px}
+  .feebar i{display:block;height:100%;background:var(--red)}
+  .okbar i{background:var(--green)}
+  .pct{font-size:.72rem;color:var(--dim)}
+  /* receipt */
+  .receipt{background:var(--cream);color:var(--ink);max-width:380px;margin:14px auto;padding:20px 22px;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.82rem;position:relative;box-shadow:0 8px 24px #0008}
+  .receipt:before,.receipt:after{content:"";position:absolute;left:0;right:0;height:10px;background:radial-gradient(circle at 8px -3px,transparent 7px,var(--cream) 7.5px);background-size:16px 10px}
+  .receipt:before{top:-9px;transform:scaleY(-1)}
+  .receipt:after{bottom:-9px}
+  .receipt h4{text-align:center;letter-spacing:1px;margin-bottom:10px;font-size:.9rem}
+  .receipt .rrow{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dotted #b9ae99}
+  .receipt .rrow.tot{font-weight:800;border-bottom:none;border-top:2px solid var(--ink);margin-top:6px;padding-top:6px}
+  .receipt .bad{color:#a01b20;font-weight:700}
+  .stampmark{position:absolute;right:14px;bottom:26px;transform:rotate(-12deg);border:3px solid #a01b20;color:#a01b20;font-weight:900;font-size:.95rem;letter-spacing:2px;padding:4px 12px;border-radius:6px;opacity:.85}
+  .watchrow{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);font-size:.88rem}
+  .watchrow:last-child{border-bottom:none}
+  .watchrow .when{margin-left:auto;color:var(--dim);font-size:.75rem;white-space:nowrap}
+  .chip{font-size:.68rem;font-weight:800;border-radius:6px;padding:3px 8px}
+  .chip.up{background:#2d1214;color:var(--red)}
+  .chip.fee{background:#2b2410;color:var(--amber)}
+  .chip.same{background:#21262d;color:var(--gray)}
+  footer{margin-top:36px;text-align:center;color:var(--dim);font-size:.75rem;max-width:660px;margin-left:auto;margin-right:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🧾 TrueTotal</h1>
+    <p>The total-price decoder. Paste a booking link or drop a checkout screenshot — every mandatory fee gets decoded, stamped, and matched to the law that governs it. <b>Before</b> you hit confirm.</p>
+  </header>
+
+  <div class="banner">⚖️ The FTC Junk Fees Rule (in force May 2025) says the advertised price <b>must be the total price</b>. Hopper paid <b>$35M</b> for violating it (Jul 2026). StubHub paid <b>$10M</b> (Apr 2026). This is the consumer-side instrument nobody built. Prototype — demo data.</div>
+
+  <div class="tabs">
+    <div class="tab on" data-pane="decode">🔍 The Decode</div>
+    <div class="tab" data-pane="drip">📊 The Drip Bar</div>
+    <div class="tab" data-pane="law">⚖️ The Law Check</div>
+    <div class="tab" data-pane="atlas">🗺️ The Fee Atlas</div>
+    <div class="tab" data-pane="watch">👁️ Cliff Watch</div>
+    <div class="tab" data-pane="receipt">🧾 The Receipt</div>
+  </div>
+
+  <!-- ============ DECODE ============ -->
+  <div class="pane on" id="pane-decode">
+    <div class="card">
+      <h2>🔍 Paste your booking</h2>
+      <textarea id="url" placeholder="https://www.example-ota.com/hotel/cancun-sunrise-resort?checkin=2027-01-15...">https://www.example-ota.com/hotel/cancun-sunrise-resort&spa?checkin=2027-01-15&nights=3 — "Sunrise Deluxe Ocean View — $189/night"</textarea>
+      <div class="hint">Or drop a checkout screenshot (Claude Vision parses it). Demo: a 3-night Cancún resort booking advertising $189/night.</div>
+      <button class="btn" id="decodeBtn">Decode the total</button>
+    </div>
+
+    <div class="card" id="resultCard" style="display:none">
+      <h2>📋 Fee ledger — 3 nights, Sunrise Deluxe Ocean View</h2>
+      <div id="feeList"></div>
+      <div class="bigverdict" id="bigVerdict" style="display:none">
+        <div class="chain mono"><span class="adv">ADVERTISED $567</span> → <span class="tot">TRUE TOTAL $782</span></div>
+        <div class="drip mono">DRIP <b>+$215 · +37.9%</b> · <b>3 SHADOW FEES</b> · 1 PRE-SELECTED · tap a red row for its law citation</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ DRIP BAR ============ -->
+  <div class="pane" id="pane-drip">
+    <div class="card">
+      <h2>📊 The drip bar — advertised vs. truth</h2>
+      <div class="dripviz">
+        <div class="barwrap" id="barwrap">
+          <div style="position:relative;flex:1;height:100%">
+            <div class="gapzone" id="gapzone" style="display:none"><span class="g mono" id="gaplab"></span></div>
+            <div class="bar adv" id="barAdv" style="position:absolute;bottom:0;left:0"><div class="lab"><div class="p mono" id="advP">$567</div><div class="n">Advertised · 3 nts</div></div></div>
+            <div class="bar tot" id="barTot" style="position:absolute;bottom:0;left:136px"><div class="lab"><div class="p mono" id="totP">$782</div><div class="n">True total</div></div></div>
+          </div>
+        </div>
+        <div class="barlabels"><span>What the search page showed</span><span style="margin-left:136px">What your card actually gets charged</span></div>
+      </div>
+      <div class="note hint" style="margin-top:14px">Median OTA hotel drip, 2026: <b class="mono" style="color:var(--red)">+23%</b> advertised→total (n=4,102 crowd reports). Your booking is above the median — the gap is shaded, not hidden.</div>
+    </div>
+  </div>
+
+  <!-- ============ LAW CHECK ============ -->
+  <div class="pane" id="pane-law">
+    <div class="card">
+      <h2>⚖️ The law check — every red stamp has a citation</h2>
+      <div class="lawcard"><span class="rule">FTC Rule on Unfair or Deceptive Fees (16 CFR Part 464)</span> · in force May 12, 2025<br>Advertised nightly rate must include all mandatory fees. A "destination fee" you cannot avoid is part of the $189 — not an add-on.<div class="when">Applies to: hotels, motels, short-term rentals, live events · your booking: violated by 3 line items</div></div>
+      <div class="lawcard"><span class="rule">Quintana Roo / Mexico analog note</span> · property is outside US jurisdiction<br>FTC Act §5 still reaches US-facing advertising by foreign sellers using US platforms — the OTA's own listing page is the hook.<div class="when">Claim route: OTA support → card issuer dispute → FTC complaint (consumer.ftc.gov)</div></div>
+      <div class="lawcard"><span class="rule">State all-in pricing laws</span> · VA (Jul 2025) · OR + CO (Jan 2026) · CT (Jul 2026)<br>If you book a domestic property in these states, the same fees must be in the advertised total — cite your state's statute in the claim letter.<div class="when">TrueTotal auto-detects your state from the booking and cites the right statute</div></div>
+      <button class="btn" onclick="alert('Demo: would draft a one-page claim letter citing these rules + your receipt. You review and send from your own mailbox.')">Draft the claim letter</button>
+      <div class="hint">House trust posture: TrueTotal never sends anything for you. It writes; you sign.</div>
+    </div>
+  </div>
+
+  <!-- ============ ATLAS ============ -->
+  <div class="pane" id="pane-atlas">
+    <div class="card">
+      <h2>🗺️ The fee atlas — what people actually paid</h2>
+      <table>
+        <tr><th>Property / platform</th><th>Mandatory fees (per night / per booking)</th><th style="text-align:right">Reports</th></tr>
+        <tr>
+          <td><b>Sunrise Resort & Spa, Cancún</b><br><span class="nbadge">verified crowd reports · last 90d</span></td>
+          <td><span class="mono">$42 destination + $18 "facility"</span><div class="feebar"><i style="width:84%"></i></div><span class="pct">87% confirmed in-person at checkout</span></td>
+          <td class="num mono">312</td>
+        </tr>
+        <tr>
+          <td><b>Example OTA — hotel bookings</b><br><span class="nbadge">median drip, US · 2026</span></td>
+          <td><span class="mono">+23% advertised→total</span><div class="feebar"><i style="width:58%"></i></div><span class="pct">54% of bookings carried ≥1 pre-selected add-on</span></td>
+          <td class="num mono">4,102</td>
+        </tr>
+        <tr>
+          <td><b>Harbor Inn & Suites, Tampa</b><br><span class="nbadge">post-FTC-rule · fully disclosed</span></td>
+          <td><span class="mono" style="color:var(--green)">$0 shadow fees — total shown upfront</span><div class="feebar okbar"><i style="width:8%"></i></div><span class="pct">the rare clean listing — worth the 4% higher base rate</span></td>
+          <td class="num mono">96</td>
+        </tr>
+      </table>
+      <div class="hint" style="margin-top:12px">Every free decode feeds the atlas. Weekly pages: "does [hotel] charge a resort fee" · "[platform] hidden fees" — seeded day one, n-counted forever.</div>
+    </div>
+  </div>
+
+  <!-- ============ WATCH ============ -->
+  <div class="pane" id="pane-watch">
+    <div class="card">
+      <h2>👁️ Cliff watch — your saved listings, re-checked daily</h2>
+      <div class="watchrow"><span class="chip up">RATE ↑</span><span>Sunrise Resort & Spa · Jan 15–18 — advertised $189 → <b class="mono">$214</b>, promo expired</span><span class="when">2h ago</span></div>
+      <div class="watchrow"><span class="chip fee">NEW FEE</span><span>Delta DL 1482 · MCO→SFO Feb 3 — "basic economy" now excludes seat choice; +$32 median</span><span class="when">yesterday</span></div>
+      <div class="watchrow"><span class="chip same">FLAT</span><span>Convention center parking garage — $22/day, no change in 41 days</span><span class="when">Jan 1</span></div>
+      <div class="watchrow"><span class="chip up">RATE ↑</span><span>Airbnb · Ybor bungalow · Feb 14–16 — cleaning fee $85 → $110 (+29%)</span><span class="when">Jan 2</span></div>
+      <div class="hint" style="margin-top:12px">Fee changes are the silent price hike. The watch makes them loud — pushed the day they happen, with the drip recomputed.</div>
+      <button class="btn">Watch a listing</button>
+    </div>
+  </div>
+
+  <!-- ============ RECEIPT ============ -->
+  <div class="pane" id="pane-receipt">
+    <div class="card">
+      <h2>🧾 The receipt — the artifact you share</h2>
+      <div class="receipt">
+        <h4>TRUE TOTAL · DECODED</h4>
+        <div class="rrow"><span>PROPERTY</span><span>Sunrise Resort & Spa</span></div>
+        <div class="rrow"><span>STAY</span><span>Jan 15–18 · 3 nts</span></div>
+        <div class="rrow"><span>ADVERTISED</span><span>$189.00/nt · $567.00</span></div>
+        <div class="rrow"><span>DESTINATION FEE</span><span class="bad">+$42.00/nt</span></div>
+        <div class="rrow"><span>FACILITY FEE</span><span class="bad">+$18.00/nt</span></div>
+        <div class="rrow"><span>RESORT "TIP" (pre-sel.)</span><span class="bad">+$29.00</span></div>
+        <div class="rrow"><span>TAXES</span><span>$64.00</span></div>
+        <div class="rrow tot"><span>TRUE TOTAL</span><span>$782.00</span></div>
+        <div class="rrow"><span>DRIP</span><span class="bad">+$215.00 · +37.9%</span></div>
+        <div class="rrow"><span>RULE VIOLATIONS</span><span class="bad">3 cited · 16 CFR 464</span></div>
+        <div class="stampmark">CLAIM SENT</div>
+      </div>
+      <div class="hint" style="text-align:center;margin-top:16px">Thermal tear, hashes of every screenshot, the fee table, the citations — one tap to export. This is the screenshot that wins disputes.</div>
+    </div>
+  </div>
+
+  <footer>TrueTotal — idea #325 · 2026-12-31 · Duncan's daily app ideas. Prototype with demo data; no real bookings, fees, or citations are live. The law citations reference the FTC Junk Fees Rule (16 CFR Part 464) and 2025–26 state all-in pricing statutes as described in public sources.</footer>
+</div>
+
+<script>
+const fees = [
+  {stamp:'s-in', label:'IN-TOTAL', name:'Nightly rate — Sunrise Deluxe Ocean View', amt:'$189.00 × 3 = $567.00', sub:'The advertised price. The only part shown on the search page.', cite:null},
+  {stamp:'s-shadow', label:'SHADOW', name:'"Destination enhancement fee"', amt:'$42.00 × 3 = $126.00', sub:'Mandatory. Cannot be removed. Not in the $189. Buffers wifi + "resort activities" you never use.', cite:'<b>FTC Fees Rule:</b> mandatory fees must appear in the advertised total price (16 CFR Part 464, in force May 12 2025). This line alone is a violation candidate — $126 of it.'},
+  {stamp:'s-shadow', label:'SHADOW', name:'"Facility maintenance fee"', amt:'$18.00 × 3 = $54.00', sub:'Mandatory. Disclosed on screen 4 of 5, in 7pt gray.', cite:'<b>FTC Fees Rule:</b> same statute. If you booked a domestic property in VA/OR/CO/CT, your state\u2019s all-in pricing law applies on top — the claim letter cites both.'},
+  {stamp:'s-pre', label:'PRE-SELECTED', name:'Traveler "protection" tip', amt:'$29.00', sub:'Checked by default at the confirm step. The Hopper pattern — $35M settlement, Jul 2026.', cite:'Unchecking it is one tap. TrueTotal tells you exactly where: "Confirm step → third toggle, gray text."' },
+  {stamp:'s-opt', label:'OPTIONAL', name:'Airport shuttle round-trip', amt:'$24.00', sub:'Genuinely removable. Gray stamp — never accusatory; some people want it.', cite:null},
+  {stamp:'s-in', label:'IN-TOTAL', name:'Taxes (occupancy + IVA-analog)', amt:'$64.00', sub:'Correctly itemized. Taxes are legal surprises — everything else is not.', cite:null},
+];
+const decodeBtn=document.getElementById('decodeBtn');
+decodeBtn.addEventListener('click',()=>{
+  document.getElementById('resultCard').style.display='block';
+  const list=document.getElementById('feeList');list.innerHTML='';
+  fees.forEach((f,i)=>{
+    const row=document.createElement('div');row.className='fee-row';
+    row.innerHTML=`<span class="stamp ${f.stamp}">${f.label}</span><div class="fee-body"><span class="amt mono">${f.amt}</span>${f.name}<div class="sub">${f.sub}</div>${f.cite?`<div class="cite">${f.cite}</div>`:''}</div>`;
+    if(f.cite)row.addEventListener('click',()=>row.classList.toggle('open'));
+    list.appendChild(row);
+    setTimeout(()=>row.classList.add('show'),350*i+150);
+  });
+  setTimeout(()=>{document.getElementById('bigVerdict').style.display='block';drawBars();},350*fees.length+300);
+});
+function drawBars(){
+  const max=782, advH=Math.round(567/max*150), totH=Math.round(782/max*150);
+  document.getElementById('barAdv').style.height=advH+'px';
+  document.getElementById('barTot').style.height=totH+'px';
+  const gz=document.getElementById('gapzone');
+  gz.style.display='block';gz.style.bottom=advH+'px';gz.style.height=(totH-advH)+'px';
+  document.getElementById('gaplab').textContent='+$215 · +37.9%';
+}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on');document.getElementById('pane-'+t.dataset.pane).classList.add('on');
+  if(t.dataset.pane==='drip'){setTimeout(drawBars,60);}
+}));
+</script>
+</body>
+</html>
