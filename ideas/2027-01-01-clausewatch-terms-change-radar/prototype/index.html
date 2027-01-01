@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClauseWatch 📜 — The Platform Terms Radar (Prototype)</title>
+<style>
+  :root{
+    --bg:#0c1118; --panel:#151c26; --panel2:#1b2430; --line:#28323f;
+    --text:#e8edf3; --dim:#8b949e;
+    --green:#3fb950; --red:#e5484d; --amber:#ffb454; --blue:#58a6ff;
+    --cream:#f0e9d8; --ink:#1a1611;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;line-height:1.5;padding:0 16px 80px}
+  .wrap{max-width:880px;margin:0 auto}
+  .mono{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
+  /* sticky deadline strip */
+  .strip{position:sticky;top:0;z-index:50;background:linear-gradient(90deg,#2b2410,#151c26);border-bottom:1px solid #d2992266;padding:9px 14px;font-size:.85rem;text-align:center;margin:0 -16px 18px}
+  .strip b{color:var(--amber)}
+  .strip .cd{font-weight:800}
+  header{text-align:center;margin:22px 0 8px}
+  header h1{font-size:1.9rem;letter-spacing:-.5px}
+  header p{color:var(--dim);max-width:640px;margin:8px auto 0;font-size:.95rem}
+  .today{display:inline-block;margin-top:10px;background:#2d1214;border:1px solid #f8514966;color:var(--red);border-radius:999px;padding:4px 14px;font-size:.8rem;font-weight:700}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:20px 0}
+  .tab{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 18px;font-size:.88rem;cursor:pointer;color:var(--dim);user-select:none}
+  .tab.on{background:#1f3a5f;border-color:var(--blue);color:var(--blue);font-weight:700}
+  .pane{display:none}.pane.on{display:block}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+  .card h2{font-size:1.02rem;margin-bottom:12px;color:var(--blue);display:flex;align-items:center;gap:8px}
+  .card h3{font-size:.8rem;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;margin:14px 0 8px}
+  .hint{font-size:.78rem;color:var(--dim);margin-top:8px}
+  /* radar rows */
+  .chg{border-bottom:1px solid var(--line);padding:12px 4px;cursor:pointer}
+  .chg:last-child{border-bottom:none}
+  .chg .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .plat{font-weight:800;font-size:.9rem}
+  .stamp{font-size:.66rem;font-weight:800;letter-spacing:.4px;border-radius:6px;padding:3px 8px;white-space:nowrap}
+  .s-bind{background:#2d1214;color:var(--red);border:1px solid #f8514966}
+  .s-act{background:#2b2410;color:var(--amber);border:1px solid #d2992266}
+  .s-note{background:#12261a;color:var(--green);border:1px solid #2ea04366}
+  .s-fyi{background:#21262d;color:var(--gray,#8b949e);border:1px solid #30363d}
+  .effdate{margin-left:auto;font-size:.78rem;color:var(--dim)}
+  .chg .what{font-size:.92rem;margin-top:4px}
+  .chg .detail{display:none;font-size:.85rem;color:var(--dim);margin-top:8px;border-left:2px solid var(--line);padding-left:12px}
+  .chg.open .detail{display:block}
+  .chg .detail a{color:var(--blue);text-decoration:none}
+  .chg .detail .cite{display:block;margin-top:6px;font-size:.76rem}
+  /* timeline rail */
+  .rail{position:relative;height:86px;margin:26px 6px 10px;border-bottom:2px solid var(--line)}
+  .rail .tick{position:absolute;bottom:-2px;transform:translateX(-50%);text-align:center;width:130px}
+  .rail .dot{width:12px;height:12px;border-radius:50%;margin:0 auto 6px;border:2px solid var(--line);background:var(--panel)}
+  .rail .tick.hot .dot{background:var(--red);border-color:var(--red);box-shadow:0 0 0 5px #e5484d22;animation:pulse 2s infinite}
+  .rail .tick.warn .dot{background:var(--amber);border-color:var(--amber)}
+  .rail .tick.ok .dot{background:var(--green);border-color:var(--green)}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 4px #e5484d22}50%{box-shadow:0 0 0 9px #e5484d00}}
+  .rail .lbl{font-size:.7rem;color:var(--dim);line-height:1.3}
+  .rail .lbl b{display:block;color:var(--text);font-size:.74rem}
+  /* audience toggle */
+  .modes{display:flex;gap:8px;justify-content:center;margin:14px 0}
+  .mode{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.85rem;cursor:pointer;color:var(--dim)}
+  .mode.on{background:#1f3a5f;border-color:var(--blue);color:var(--blue);font-weight:700}
+  .verdict{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:6px}
+  .verdict .head{font-weight:800;font-size:1rem;margin-bottom:8px}
+  .verdict .body{font-size:.9rem;color:#c6ced8}
+  .verdict .body b{color:var(--text)}
+  .verdict .fine{margin-top:10px;font-size:.8rem;color:var(--amber)}
+  /* diff */
+  .diff{background:var(--cream);color:var(--ink);border-radius:10px;padding:16px;font-size:.85rem;margin-top:14px}
+  .diff h4{font-size:.78rem;text-transform:uppercase;letter-spacing:.6px;color:#6b5d45;margin-bottom:8px}
+  .diff .old{color:#7a6a52;text-decoration:line-through;text-decoration-color:#c0392b88}
+  .diff mark{background:#ffd9a8;border-radius:3px;padding:0 3px;color:var(--ink);font-weight:700}
+  .skip{border:1px dashed #d2992266;background:#2b2410;border-radius:10px;padding:12px 14px;margin-top:12px;font-size:.85rem}
+  .skip b{color:var(--amber)}
+  .skip q{display:block;margin-top:6px;color:#c6ced8;font-style:italic}
+  /* act now */
+  .dl{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .dlbox{flex:1;min-width:200px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-align:center}
+  .dlbox .n{font-size:1.6rem;font-weight:800}
+  .dlbox.amber .n{color:var(--amber)}.dlbox.red .n{color:var(--red)}
+  .dlbox .t{font-size:.76rem;color:var(--dim);margin-top:2px}
+  .step{display:flex;gap:12px;align-items:flex-start;padding:11px 4px;border-bottom:1px solid var(--line);font-size:.9rem}
+  .step:last-of-type{border-bottom:none}
+  .step .box{flex:0 0 auto;width:26px;height:26px;border:2px solid var(--line);border-radius:7px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.9rem;color:transparent;user-select:none;margin-top:1px}
+  .step.done .box{background:#12261a;border-color:var(--green);color:var(--green)}
+  .step.done .txt{color:var(--dim);text-decoration:line-through;text-decoration-color:#3fb95066}
+  .step .txt b{color:var(--blue);font-weight:600}
+  .btn{display:inline-block;background:#1f6feb;border:none;color:#fff;border-radius:8px;padding:10px 22px;font-size:.92rem;font-weight:700;cursor:pointer;margin-top:12px}
+  .btn.ghost{background:var(--panel2);border:1px solid var(--line);color:var(--dim);font-weight:400}
+  .emailbox{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:.82rem;margin-top:12px}
+  .emailbox .fld{color:var(--dim);margin-bottom:4px}
+  .emailbox .fld b{color:var(--text)}
+  .emailbox pre{white-space:pre-wrap;font-family:inherit;margin-top:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;color:#c6ced8}
+  /* receipt */
+  .receipt{display:none;background:var(--cream);color:var(--ink);border-radius:4px;padding:18px 16px 26px;margin-top:16px;position:relative;font-family:'JetBrains Mono',monospace;font-size:.8rem;text-align:center}
+  .receipt.show{display:block;animation:drop .5s cubic-bezier(.2,.8,.2,1)}
+  @keyframes drop{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+  .receipt .zig{position:absolute;bottom:-8px;left:0;right:0;height:10px;background:
+    linear-gradient(-45deg,transparent 7px,var(--cream) 0) 0 0/16px 16px repeat-x,
+    linear-gradient(45deg,transparent 7px,var(--cream) 0) 0 0/16px 16px repeat-x;transform:rotate(180deg)}
+  .receipt .seal{display:inline-block;margin-top:10px;border:3px solid var(--green);color:#1d7a34;border-radius:8px;padding:4px 14px;font-weight:800;letter-spacing:2px;transform:rotate(-6deg);font-size:.95rem}
+  .receipt h4{letter-spacing:1px;margin-bottom:8px}
+  .receipt .row{display:flex;justify-content:space-between;border-bottom:1px dotted #b7a98a;padding:3px 0}
+  /* vault */
+  table{width:100%;border-collapse:collapse;font-size:.85rem}
+  th{text-align:left;color:var(--dim);font-size:.72rem;text-transform:uppercase;letter-spacing:.6px;padding:8px 6px;border-bottom:1px solid var(--line)}
+  td{padding:10px 6px;border-bottom:1px solid var(--line)}
+  .shield{color:var(--green);font-weight:700}
+  .reverify{background:#121a26;border:1px solid #1f3a5f55;border-radius:10px;padding:12px 14px;margin-top:14px;font-size:.85rem;color:#c6ced8}
+  .reverify b{color:var(--blue)}
+  footer{text-align:center;color:var(--dim);font-size:.78rem;margin-top:34px}
+  footer a{color:var(--blue);text-decoration:none}
+  @media (prefers-reduced-motion:no-preference){}
+  @media (max-width:640px){.rail .tick{width:90px}.rail .lbl{font-size:.62rem}}
+</style>
+</head>
+<body>
+<div class="strip">⏰ <b>DISCORD</b> arbitration opt-out window closes <b class="mono">JAN 21 2027</b> · <span class="cd mono" id="cdDiscord">20</span> days left · <b>X</b> wave 2 lands <b class="mono">JAN 17</b></div>
+<div class="wrap">
+<header>
+  <h1>ClauseWatch 📜</h1>
+  <p>The platform terms radar. Terms change while you sleep — we tell you <b>what changed</b>, <b>what it means for you</b>, and <b>what to click</b>, before the window closes.</p>
+  <span class="today">TODAY · JAN 1 2027 — X's new terms take effect</span>
+</header>
+
+<div class="tabs">
+  <div class="tab on" data-p="radar">📡 Radar</div>
+  <div class="tab" data-p="decode">⚡ Decode: X Jan 1</div>
+  <div class="tab" data-p="act">⏰ Act Now</div>
+  <div class="tab" data-p="vault">🗄️ Vault</div>
+</div>
+
+<!-- ============ RADAR ============ -->
+<div class="pane on" id="p-radar">
+  <div class="card">
+    <h2>📡 The Radar — 7 changes across your platforms</h2>
+    <div class="rail">
+      <div class="tick ok" style="left:8%"><div class="dot"></div><div class="lbl"><b class="mono">DEC 15</b>Discord privacy policy</div></div>
+      <div class="tick warn" style="left:30%"><div class="dot"></div><div class="lbl"><b class="mono">DEC 22</b>Discord opt-out window opens</div></div>
+      <div class="tick hot" style="left:50%"><div class="dot"></div><div class="lbl"><b class="mono">JAN 1</b>X wave 1 — TODAY</div></div>
+      <div class="tick hot" style="left:72%"><div class="dot"></div><div class="lbl"><b class="mono">JAN 17</b>X wave 2</div></div>
+      <div class="tick warn" style="left:92%"><div class="dot"></div><div class="lbl"><b class="mono">JAN 21</b>Discord opt-out closes</div></div>
+    </div>
+    <div id="feed">
+      <div class="chg" onclick="this.classList.toggle('open')">
+        <div class="top"><span class="plat">X</span><span class="stamp s-bind">🔴 BINDING</span><span class="what">Explicit-content certification — perjury penalty</span><span class="effdate mono">EFF JAN 1</span></div>
+        <div class="detail">Posting or making explicit images/video = swearing everyone shown was 18+, consented, and agreed to upload. Mirrors CA AB 1705. Knowing lie = $1,000 fine. Worldwide; covers posting AND displaying; AI-made included. Use = acceptance.
+        <span class="cite">Sources: blog.x.com Jan-2027 terms update · Pryv old-vs-new comparison · adigitalboom Dec 27</span></div>
+      </div>
+      <div class="chg" onclick="this.classList.toggle('open')">
+        <div class="top"><span class="plat">X</span><span class="stamp s-bind">🔴 BINDING</span><span class="what">Arbitration: JAMS + mailed letter + 60-day negotiation; venue narrows</span><span class="effdate mono">EFF JAN 17</span></div>
+        <div class="detail">Signed letter by MAIL to SpaceX Super Intelligence LLC (X's sister co.) + 60 days of talks before arbitration (JAMS replaces AAA). Suits limited to N.D. Tex. federal or Wichita County state courts. Class-action + jury waivers already in force.
+        <span class="cite">Sources: Pryv comparison · adigitalboom Dec 27 (limitations: 1yr federal / 2yr+1day state)</span></div>
+      </div>
+      <div class="chg" onclick="this.classList.toggle('open')">
+        <div class="top"><span class="plat">X</span><span class="stamp s-bind">🔴 BINDING</span><span class="what">X-Subscription bundle gets its own paid terms</span><span class="effdate mono">EFF JAN 17</span></div>
+        <div class="detail">The bundle X calls "X-Subscription" now carries a separate terms set; X Premium keeps its own paid terms. If you pay, you're now under two contracts, not one.
+        <span class="cite">Source: adigitalboom Dec 27 change table</span></div>
+      </div>
+      <div class="chg" onclick="this.classList.toggle('open')">
+        <div class="top"><span class="plat">Discord</span><span class="stamp s-act">🟡 ACT NOW</span><span class="what">Arbitration opt-out — EMAIL window, 30 days only</span><span class="effdate mono">CLOSES JAN 21</span></div>
+        <div class="detail">US + Canadian users can keep the right to sue beyond small claims by emailing arbitration-opt-out@discord.com — window tied to Dec 22, closes Jan 21. Miss it and arbitration is your only route. X offers NO email opt-out.
+        <span class="cite">Sources: Discord Dec 2026 Terms · pryv.ai/discord-arbitration-opt-out · discords.ai Dec 14</span></div>
+      </div>
+      <div class="chg" onclick="this.classList.toggle('open')">
+        <div class="top"><span class="plat">Discord</span><span class="stamp s-act">🟡 ACT NOW</span><span class="what">Privacy policy: ad IDs + AI models — opt-outs added</span><span class="effdate mono">EFF DEC 15</span></div>
+        <div class="detail">December privacy policy touches ad identifiers and AI model training with their own opt-outs. Check both — settings drift is why the Vault re-verifies.
+        <span class="cite">Sources: vpnrice.com Dec 9 · discords.ai Dec 14</span></div>
+      </div>
+      <div class="chg" onclick="this.classList.toggle('open')">
+        <div class="top"><span class="plat">X</span><span class="stamp s-note">🟢 NOTED</span><span class="what">AI training on your posts — NOT new (debunk), but the toggle matters</span><span class="effdate mono">IN FORCE</span></div>
+        <div class="detail">Pryv's old-vs-new comparison: X ALREADY had this permission — the Jan 2027 terms provide no new opt-out mechanism. The one thing worth flipping today: Settings → Privacy &amp; Safety → Data sharing and personalization → Grok &amp; Third-party Collaborators → clear the training box. Covers future only. grok.com has a separate "Improve the model" switch. EU/UK: formal objection right on top.
+        <span class="cite">Sources: pryv.ai/grok-ai-training-opt-out (Dec 15) · smartscope.blog Dec 24 · qz.com Dec 29</span></div>
+      </div>
+      <div class="chg" onclick="this.classList.toggle('open')">
+        <div class="top"><span class="plat">META · LINKEDIN · SLACK · ADOBE · SONY</span><span class="stamp s-fyi">⚪ FYI</span><span class="what">The December AI-data-policy wave</span><span class="effdate mono">Q4 2026</span></div>
+        <div class="detail">Five more platforms changed privacy/AI-data policies the same month — and X "did not proactively tell users their data would be used this way." This is a season, not an event. Radar watches all of them.
+        <span class="cite">Source: qz.com Dec 29 — "Before Sony, Meta, X, Slack, Adobe, LinkedIn"</span></div>
+      </div>
+    </div>
+    <p class="hint">Tap any row to expand · every entry cites its sources · registry seeded from official announcements + public comparisons, community-corrected</p>
+  </div>
+</div>
+
+<!-- ============ DECODE ============ -->
+<div class="pane" id="p-decode">
+  <div class="card">
+    <h2>⚡ The Decode — X's Jan 1 rule, translated for YOU</h2>
+    <div class="modes">
+      <div class="mode on" data-m="scroller">👤 Scroller</div>
+      <div class="mode" data-m="creator">🎨 Creator</div>
+      <div class="mode" data-m="business">🏢 Business</div>
+    </div>
+    <div class="verdict" id="verdict"></div>
+
+    <div class="diff">
+      <h4>Old vs New — Section 3 (explicit content), what actually moved</h4>
+      <div><span class="old">Users agree not to post content that is sexually explicit…</span></div>
+      <div><span class="old">…X may remove content at its discretion.</span></div>
+      <div style="margin-top:6px">NEW: <mark>anyone who posts or makes explicit material affirms under penalty of perjury that every person shown was 18+ when made, consented to appearing, and consented to the upload</mark> — plus coverage of material you merely <mark>display</mark>, AI-generated included, worldwide, effective <mark>JAN 1 2027</mark> alongside CA AB 1705.</div>
+      <p class="hint" style="color:#6b5d45">Debunk included: AI-training-on-posts was ALREADY in the old terms (Pryv) — the panic about "new AI clauses" is misplaced; the certification clause is the real change.</p>
+    </div>
+
+    <div class="skip"><b>⚠ The line they hope you skip:</b>
+      <q>"…and agreed to the upload." Consent to appear ≠ consent to be posted. A friend who agreed to be IN the photo didn't necessarily agree to the UPLOAD. If you can't vouch for it — it comes down now.</q>
+    </div>
+    <p class="hint">Same clause, three verdicts. That's the product: no other tool tells a scroller, a creator, and a business different things about the same change.</p>
+  </div>
+</div>
+
+<!-- ============ ACT NOW ============ -->
+<div class="pane" id="p-act">
+  <div class="card">
+    <h2>⏰ Act Now — deadlines &amp; paths</h2>
+    <div class="dl">
+      <div class="dlbox amber"><div class="n mono" id="cdDiscord2">20</div><div class="t">days · DISCORD opt-out closes <b class="mono">JAN 21</b></div></div>
+      <div class="dlbox red"><div class="n mono">16</div><div class="t">days · X wave 2 (arbitration) lands <b class="mono">JAN 17</b></div></div>
+      <div class="dlbox red"><div class="n mono">0</div><div class="t">days · X wave 1 certification clause — <b>TODAY</b></div></div>
+    </div>
+
+    <h3>Path 1 · Grok AI-training opt-out — X (≈2 min, keeps your account)</h3>
+    <div id="path1">
+      <div class="step" onclick="tick(this)"><div class="box">✓</div><div class="txt">Open <b>X → Settings → Privacy &amp; Safety</b></div></div>
+      <div class="step" onclick="tick(this)"><div class="box">✓</div><div class="txt">Choose <b>Data sharing and personalization → Grok &amp; Third-party Collaborators</b></div></div>
+      <div class="step" onclick="tick(this)"><div class="box">✓</div><div class="txt">Under Data Sharing, <b>clear the training &amp; fine-tuning box</b> (covers your Grok chats too)</div></div>
+      <div class="step" onclick="tick(this)"><div class="box">✓</div><div class="txt">Repeat on <b>grok.com → data settings → "Improve the model"</b> (separate switch)</div></div>
+      <div class="step" onclick="tick(this)"><div class="box">✓</div><div class="txt">EU/UK users: also send X a <b>formal objection to AI training</b> (right on top of the setting)</div></div>
+    </div>
+    <button class="btn" id="rcptBtn" disabled onclick="showReceipt()">Log to Vault →</button>
+    <div class="receipt" id="receipt">
+      <h4>CLAUSEWATCH · ACTION RECEIPT</h4>
+      <div class="row"><span>PROTECTION</span><span>GROK TRAINING OPT-OUT</span></div>
+      <div class="row"><span>PLATFORM</span><span>X + GROK.COM</span></div>
+      <div class="row"><span>ENABLED</span><span class="mono">JAN 1 2027</span></div>
+      <div class="row"><span>RE-VERIFY</span><span class="mono">APR 1 2027</span></div>
+      <div class="row"><span>CLOCKS</span><span>FUTURE ONLY — PAST USES STAND</span></div>
+      <div class="seal">PROTECTED</div>
+      <div class="zig"></div>
+    </div>
+
+    <h3 style="margin-top:22px">Path 2 · Discord arbitration opt-out — email, closes JAN 21</h3>
+    <div class="emailbox">
+      <div class="fld">TO: <b class="mono">arbitration-opt-out@discord.com</b></div>
+      <div class="fld">WINDOW: <b class="mono">by JAN 21 2027</b> (30 days from DEC 22) · US + CA users</div>
+      <pre id="tpl">Subject: Arbitration Opt-Out Notice — [Your Full Name]
+
+I, [full legal name], account @[handle], email [your email],
+opt out of the arbitration provision and class action waiver in
+Discord's December 2026 Terms of Service, per the notice procedure
+in those Terms.
+
+Sent [date] from my own mail client. — reviewed &amp; sent by me</pre>
+      <button class="btn ghost" onclick="copyTpl(this)">Copy template</button>
+      <p class="hint">House trust posture: ClauseWatch drafts, YOU review and send from your own mailbox. We never send as you, never hold credentials.</p>
+    </div>
+
+    <h3 style="margin-top:22px">Path 3 · Someone posted you without consent? (Take It Down Act)</h3>
+    <div class="step"><div class="box" style="cursor:default">§</div><div class="txt">X must remove non-consensual intimate images (real or AI) within <b>48 hours of a COMPLETE request</b> — 47 U.S.C. 223a. Complete = link + consent-violation statement + your signature + contact info. Log a copy + timestamp. No action? FTC complaint. Under-18 involved? Don't share it anywhere — report to NCMEC CyberTipline; the free <b>Take It Down</b> tool helps but doesn't start X's clock.</div></div>
+  </div>
+</div>
+
+<!-- ============ VAULT ============ -->
+<div class="pane" id="p-vault">
+  <div class="card">
+    <h2>🗄️ The Vault — your protections, re-verified</h2>
+    <table>
+      <thead><tr><th>Platform</th><th>Protection</th><th>Enabled</th><th>Last verified</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td><b>X</b></td><td>Grok AI-training opt-out</td><td class="mono">DEC 22 2026</td><td class="mono">JAN 1 2027</td><td class="shield">🛡 STANDS</td></tr>
+        <tr><td><b>grok.com</b></td><td>"Improve the model" off</td><td class="mono">DEC 22 2026</td><td class="mono">JAN 1 2027</td><td class="shield">🛡 STANDS</td></tr>
+        <tr><td><b>Discord</b></td><td>Arbitration opt-out email</td><td class="mono">—</td><td class="mono">—</td><td style="color:var(--amber);font-weight:700">⚠ WINDOW OPEN</td></tr>
+        <tr><td><b>Discord</b></td><td>Ad-ID / AI-model opt-outs</td><td class="mono">DEC 16 2026</td><td class="mono">JAN 1 2027</td><td class="shield">🛡 STANDS</td></tr>
+      </tbody>
+    </table>
+    <div class="reverify">🔄 <b>Re-verification ran against X's Jan 1 + Jan 17 updates:</b> neither touches the Grok-training toggle — your Dec 22 opt-out still stands. Next automatic re-check: <b class="mono">APR 1 2027</b>, or immediately on any new X terms change. Settings drift is the enemy; the Vault is the product.</div>
+    <p class="hint">Free tier logs 1 platform · Pro ($6/mo) watches all of them, pushes deadline alerts, and re-verifies after every change · every completion prints a thermal Action Receipt you can screenshot as your own record.</p>
+  </div>
+</div>
+
+<footer>ClauseWatch 📜 — prototype · idea #326 · Duncan's Daily App Ideas · <a href="../../README.md">index</a><br>Not legal advice — we decode the clauses; lawyers adjudicate the claims.</footer>
+</div>
+
+<script>
+// tabs
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on');document.getElementById('p-'+t.dataset.p).classList.add('on');
+}));
+// audience modes
+const VERDICTS={
+ scroller:{head:'👤 For a scroller: mostly noise — with ONE exception worth 2 minutes.',
+  body:'You don\'t post explicit material, you have no claim against X, and you don\'t pay for the bundle. <b>Nothing in today\'s wave changes your day.</b> But the radar flags the one toggle that applies to everyone: X trains Grok on your posts and chats (already true — not new). The opt-out keeps your account, covers the future, and takes ~2 minutes. Path is in Act Now.',
+  fine:'Also: "using X after Jan 1 = accepting the new terms." There is no accept/reject dialog. That\'s why the Radar exists.'},
+ creator:{head:'🎨 For a creator: today you carry a perjury-penalty certification.',
+  body:'If you post or make explicit images or video — including AI-generated — you now affirm <b>under penalty of perjury</b> that everyone shown was 18+ when made, consented to appearing, and consented to the upload. Knowing lies carry a <b>$1,000 fine</b> (CA AB 1705, same date). The clause covers material you merely <b>display</b> — old posts included, arguably. <b>Can\'t vouch for one? Delete it now.</b> Posted without your consent? The Take It Down Act gives you a 48-hour removal clock with a complete written request — template in Act Now.',
+  fine:'Adults who were minors in old images: NCMEC\'s free Take It Down tool can help remove them from some platforms — it is NOT the law and doesn\'t start X\'s 48h clock. Send the written request too.'},
+ business:{head:'🏢 For a business: your dispute playbook and your contract stack just changed.',
+  body:'From <b>Jan 17</b>: arbitration moves to <b>JAMS</b> with a mailed signed letter + 60-day negotiation precondition; suits narrow to <b>N.D. Tex. federal or Wichita County</b> courts; and the X-Subscription bundle gets <b>separate paid terms</b> — you\'re under two contracts now. Limitation clocks are short and possibly not tolled by the 60 days: <b>1 year (federal), 2 years + 1 day (state)</b> from the event. If a dispute is close, talk to a lawyer NOW — the Radar logs your event date and counts down.'},
+};
+function renderMode(m){const v=VERDICTS[m];document.getElementById('verdict').innerHTML=
+ '<div class="head">'+v.head+'</div><div class="body">'+v.body+'</div><div class="fine">⚖ '+v.fine+'</div>';}
+document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.mode').forEach(x=>x.classList.remove('on'));b.classList.add('on');renderMode(b.dataset.m);}));
+renderMode('scroller');
+// checklist
+function tick(el){el.classList.toggle('done');
+  const done=document.querySelectorAll('#path1 .step.done').length;
+  const btn=document.getElementById('rcptBtn');btn.disabled=done<5;
+  btn.textContent=done<5?('Log to Vault → ('+done+'/5)'):'Log to Vault →';}
+function showReceipt(){document.getElementById('receipt').classList.add('show');
+  const b=document.getElementById('rcptBtn');b.textContent='✓ Logged — receipt printed';b.disabled=true;}
+function copyTpl(btn){const t=document.getElementById('tpl').innerText;
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{btn.textContent='✓ Copied';setTimeout(()=>btn.textContent='Copy template',1500);}).catch(()=>{btn.textContent='Select & copy manually';});}
+// countdowns from TODAY = Jan 1 2027 (prototype pins the date)
+(function(){const today=new Date(2027,0,1);
+  const days=(d)=>Math.max(0,Math.round((d-today)/86400000));
+  const dd=days(new Date(2027,0,21));
+  document.getElementById('cdDiscord').textContent=dd;
+  document.getElementById('cdDiscord2').textContent=dd;})();
+</script>
+</body>
+</html>
